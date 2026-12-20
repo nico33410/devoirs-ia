@@ -1,0 +1,174 @@
+version: '3.8'
+
+services:
+  # Base de données
+  db:
+    image: postgres:16-alpine
+    container_name: devoirs-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-devoirs}
+      POSTGRES_USER: ${POSTGRES_USER:-devoirs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./docker/init-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devoirs} -d ${POSTGRES_DB:-devoirs}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - devoirs-network
+
+  # Cache & Queue
+  redis:
+    image: redis:7-alpine
+    container_name: devoirs-redis
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - devoirs-network
+
+  # Backend API
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      target: production
+    container_name: devoirs-api
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-devoirs}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-devoirs}
+      - REDIS_URL=redis://redis:6379/0
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+      - NVIDIA_BASE_URL=${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      - NVIDIA_MODEL=${NVIDIA_MODEL:-meta/llama-3.1-70b-instruct}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - ALERT_FROM_EMAIL=${ALERT_FROM_EMAIL}
+      - MODERATION_THRESHOLD=${MODERATION_THRESHOLD:-0.7}
+      - OCR_LANGUAGE=${OCR_LANGUAGE:-fra}
+      - WHISPER_MODEL=${WHISPER_MODEL:-base}
+      - ENVIRONMENT=production
+      - TZ=${TZ:-Europe/Paris}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - devoirs-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  # Worker Celery (tâches async: OCR, STT, emails, modération)
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      target: production
+    container_name: devoirs-worker
+    env_file: .env
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-devoirs}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-devoirs}
+      - REDIS_URL=redis://redis:6379/0
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+      - NVIDIA_BASE_URL=${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      - NVIDIA_MODEL=${NVIDIA_MODEL:-meta/llama-3.1-70b-instruct}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - ALERT_FROM_EMAIL=${ALERT_FROM_EMAIL}
+      - MODERATION_THRESHOLD=${MODERATION_THRESHOLD:-0.7}
+      - OCR_LANGUAGE=${OCR_LANGUAGE:-fra}
+      - WHISPER_MODEL=${WHISPER_MODEL:-base}
+      - ENVIRONMENT=production
+      - TZ=${TZ:-Europe/Paris}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - devoirs-network
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+        reservations:
+          memory: 1G
+
+  # Worker pour tâches lourdes (OCR, STT) - peut être scalé séparément
+  worker-heavy:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      target: worker-heavy
+    container_name: devoirs-worker-heavy
+    env_file: .env
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1 -Q heavy
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-devoirs}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-devoirs}
+      - REDIS_URL=redis://redis:6379/0
+      - OCR_LANGUAGE=${OCR_LANGUAGE:-fra}
+      - WHISPER_MODEL=${WHISPER_MODEL:-base}
+      - ENVIRONMENT=production
+      - TZ=${TZ:-Europe/Paris}
+
+  # Frontend (servi par Nginx en prod, Vite dev server en dev)
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      target: production
+    container_name: devoirs-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    networks:
+      - devoirs-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  db_data:
+  redis_data:
+
+networks:
+  devoirs-network:
+    driver: bridge
