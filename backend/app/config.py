@@ -1,0 +1,174 @@
+# Devoirs IA - Configuration centrale
+# Utilise Pydantic Settings pour validation et valeurs par défaut
+
+from functools import lru_cache
+from pathlib import Path
+from typing import List, Optional
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Configuration de l'application chargées depuis .env"""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # -------------------------------------------
+    # Application
+    # -------------------------------------------
+    ENVIRONMENT: str = Field(default="development", description="development|staging|production")
+    LOG_LEVEL: str = Field(default="INFO", description="DEBUG|INFO|WARNING|ERROR")
+    APP_NAME: str = "Devoirs IA"
+    APP_VERSION: str = "0.1.0"
+
+    # -------------------------------------------
+    # NVIDIA NIM API
+    # -------------------------------------------
+    NVIDIA_API_KEY: str = Field(..., description="Clé API NVIDIA (obligatoire)")
+    NVIDIA_BASE_URL: str = Field(default="https://integrate.api.nvidia.com/v1")
+    NVIDIA_MODEL: str = Field(default="meta/llama-3.1-70b-instruct")
+    NVIDIA_TIMEOUT: float = Field(default=60.0, description="Timeout requêtes NVIDIA (secondes)")
+    NVIDIA_MAX_RETRIES: int = Field(default=3)
+
+    # -------------------------------------------
+    # Database
+    # -------------------------------------------
+    DATABASE_URL: str = Field(default="sqlite+aiosqlite:///./data/app.db")
+    DATABASE_ECHO: bool = Field(default=False, description="Log SQL queries")
+
+    # -------------------------------------------
+    # Redis / Celery
+    # -------------------------------------------
+    REDIS_URL: str = Field(default="redis://localhost:6379/0")
+    CELERY_BROKER_URL: str = Field(default="")
+    CELERY_RESULT_BACKEND: str = Field(default="")
+
+    @field_validator("CELERY_BROKER_URL", mode="before")
+    @classmethod
+    def set_celery_broker(cls, v: str, info) -> str:
+        return v or info.data.get("REDIS_URL", "redis://localhost:6379/0")
+
+    @field_validator("CELERY_RESULT_BACKEND", mode="before")
+    @classmethod
+    def set_celery_result(cls, v: str, info) -> str:
+        return v or info.data.get("REDIS_URL", "redis://localhost:6379/0")
+
+    # -------------------------------------------
+    # Auth / JWT
+    # -------------------------------------------
+    JWT_SECRET: str = Field(..., description="Secret JWT (min 64 chars)")
+    JWT_ALGORITHM: str = Field(default="HS256")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30)
+
+    # -------------------------------------------
+    # Admin Bootstrap
+    # -------------------------------------------
+    ADMIN_EMAIL: str = Field(default="", description="Email administrateur principal")
+    ADMIN_PASSWORD: str = Field(default="", description="Mot de passe admin (min 16 chars)")
+    ADMIN_FULL_NAME: str = Field(default="Administrateur", description="Nom complet admin")
+    ADMIN_BOOTSTRAP_DISABLED: bool = Field(default=False, description="Désactiver bootstrap auto")
+
+    # -------------------------------------------
+    # Email / Alertes
+    # -------------------------------------------
+    SMTP_HOST: str = Field(default="")
+    SMTP_PORT: int = Field(default=587)
+    SMTP_USER: str = Field(default="")
+    SMTP_PASSWORD: str = Field(default="")
+    SMTP_USE_TLS: bool = Field(default=True)
+    ALERT_FROM_EMAIL: str = Field(default="alertes@devoirs-ia.local")
+    ALERT_ADMIN_EMAIL: str = Field(default="", description="Email admin pour alertes système")
+
+    # -------------------------------------------
+    # Content Moderation
+    # -------------------------------------------
+    MODERATION_THRESHOLD: float = Field(default=0.7, ge=0.0, le=1.0)
+    MODERATION_CATEGORIES: List[str] = Field(
+        default=[
+            "sexual",
+            "drugs",
+            "alcohol",
+            "harassment",
+            "violence",
+            "self_harm",
+            "radicalization",
+        ]
+    )
+    # Seuils par catégorie (override global)
+    MODERATION_THRESHOLDS: dict = Field(default_factory=dict)
+
+    # -------------------------------------------
+    # OCR / STT
+    # -------------------------------------------
+    OCR_LANGUAGE: str = Field(default="fra")
+    OCR_DPI: int = Field(default=300)
+    WHISPER_MODEL: str = Field(default="base")
+    WHISPER_CPP_PATH: str = Field(default="/usr/local/bin/whisper-cli")
+    WHISPER_MODELS_DIR: str = Field(default="/app/models/whisper")
+
+    # -------------------------------------------
+    # File Upload
+    # -------------------------------------------
+    MAX_UPLOAD_SIZE: int = Field(default=10 * 1024 * 1024, description="10 MB")
+    ALLOWED_IMAGE_TYPES: List[str] = Field(default=["image/jpeg", "image/png", "image/webp", "application/pdf"])
+    ALLOWED_AUDIO_TYPES: List[str] = Field(default=["audio/wav", "audio/mpeg", "audio/ogg", "audio/webm"])
+    UPLOAD_DIR: Path = Field(default=Path("./data/uploads"))
+
+    # -------------------------------------------
+    # Frontend / CORS
+    # -------------------------------------------
+    FRONTEND_URL: str = Field(default="http://localhost:3000")
+    CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:5173"])
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors(cls, v: str | List[str]) -> List[str]:
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",")]
+        return v
+
+    # -------------------------------------------
+    # Pédagogie / IA
+    # -------------------------------------------
+    SYSTEM_PROMPT_PATH: Path = Field(default=Path("./app/prompts/system_prompt.txt"))
+    FEW_SHOT_EXAMPLES_PATH: Path = Field(default=Path("./app/prompts/few_shot.yaml"))
+    MAX_CONVERSATION_HISTORY: int = Field(default=20, description="Nombre max tours conservés")
+    ENABLE_RECITATION_MODE: bool = Field(default=True)
+    ENABLE_FADING_GUIDANCE: bool = Field(default=True)
+
+    # -------------------------------------------
+    # Monitoring
+    # -------------------------------------------
+    ENABLE_METRICS: bool = Field(default=True)
+    METRICS_PORT: int = Field(default=9090)
+
+    # -------------------------------------------
+    # Chemins
+    # -------------------------------------------
+    BASE_DIR: Path = Field(default=Path(__file__).resolve().parent.parent.parent)
+    DATA_DIR: Path = Field(default=Path("./data"))
+    LOGS_DIR: Path = Field(default=Path("./logs"))
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        # Créer dossiers nécessaires
+        self.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        self.LOGS_DIR.mkdir(parents=True, exist_ok=True)
+        self.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Retourne les settings (cached pour performance)"""
+    return Settings()
+
+
+# Instance globale pour import facile
+settings = get_settings()
