@@ -72,6 +72,7 @@ class UserResponse(BaseModel):
     full_name: str | None
     is_active: bool
     is_verified: bool
+    must_change_password: bool = False
     created_at: datetime
 
     class Config:
@@ -153,8 +154,12 @@ async def get_current_user(
         payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
         if payload.get("type") != "access":
             raise credentials_exception
-        user_id: str = payload.get("sub")
-        if user_id is None:
+        sub: str | None = payload.get("sub")
+        if sub is None:
+            raise credentials_exception
+        try:
+            user_id = uuid.UUID(sub)
+        except (ValueError, AttributeError):
             raise credentials_exception
     except JWTError:
         raise credentials_exception
