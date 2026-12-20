@@ -1,0 +1,41 @@
+# Docker Compose Override for Development
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.override.yml up
+
+services:
+  api:
+    build:
+      target: development
+    volumes:
+      - ./backend:/app
+      - ./backend/app:/app/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8000:8000"
+
+  worker:
+    build:
+      target: development
+    volumes:
+      - ./backend:/app
+      - ./backend/app:/app/app
+    command: celery -A app.workers.celery_app worker --loglevel=debug --concurrency=1
+    environment:
+      - ENVIRONMENT=development
+
+  # worker-heavy: pas de hot reload nécessaire, utilise l'image production
+  # Pas d'override nécessaire
+
+  frontend:
+    build:
+      target: development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BACKEND=http://api:8000
