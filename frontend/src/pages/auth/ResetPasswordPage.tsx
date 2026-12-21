@@ -22,6 +22,29 @@ const resetPasswordSchema = z.object({
 
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>
 
+const passwordCriteria = [
+  {
+    label: 'Au moins 8 caractères',
+    test: (password: string) => password.length >= 8,
+  },
+  {
+    label: 'Une majuscule',
+    test: (password: string) => /[A-Z]/.test(password),
+  },
+  {
+    label: 'Une minuscule',
+    test: (password: string) => /[a-z]/.test(password),
+  },
+  {
+    label: 'Un chiffre',
+    test: (password: string) => /[0-9]/.test(password),
+  },
+  {
+    label: 'Un caractère spécial',
+    test: (password: string) => /[^A-Za-z0-9]/.test(password),
+  },
+]
+
 export function ResetPasswordPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
