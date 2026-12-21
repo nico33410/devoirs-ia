@@ -305,7 +305,7 @@ export function ParentDashboard() {
       )}
       {!editingChild && !showAddChild && children.length === 0 && (
         <button
-          onClick={() => setEditingChild(null)}
+          onClick={() => setShowAddChild(true)}
           className="btn-primary"
         >
           <Plus className="w-4 h-4 mr-2" />
