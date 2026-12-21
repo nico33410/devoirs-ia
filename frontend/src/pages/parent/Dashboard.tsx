@@ -36,6 +36,7 @@ export function ParentDashboard() {
   const [editingChild, setEditingChild] = useState<ChildWithStats | null>(null)
   const [stats, setStats] = useState<DashboardOverviewResponse | null>(null)
   const [loadingStats, setLoadingStats] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   // Fetch stats on mount
@@ -60,8 +61,9 @@ export function ParentDashboard() {
       setCreating(false)
       // Sélectionner le nouvel enfant créé
       selectChild(newChild)
-    } catch (error) {
-      console.error('Failed to create child:', error)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Erreur lors de la création de l\'enfant')
+      console.error('Failed to create child:', err)
       setCreating(false)
     }
   }
@@ -287,8 +289,19 @@ export function ParentDashboard() {
           child={undefined}
           onSubmit={handleCreateChild}
           isSubmitting={creating}
-          onCancel={() => setEditingChild(null)}
+          onCancel={() => setShowAddChild(false)}
         />
+      )}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg mt-4">
+          {error}
+          <button
+            onClick={() => setError(null)}
+            className="ml-2 text-xs underline hover:text-red-600"
+          >
+            Fermer
+          </button>
+        </div>
       )}
       {!editingChild && !showAddChild && children.length === 0 && (
         <button

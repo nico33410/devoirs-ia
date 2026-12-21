@@ -19,16 +19,19 @@ export function ChildrenPage() {
   const [showAddChild, setShowAddChild] = useState(false)
   const [newChildName, setNewChildName] = useState('')
   const [creating, setCreating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleCreateChild = async () => {
     if (!newChildName.trim()) return
     setCreating(true)
+    setError(null)
     try {
       await createChild({ first_name: newChildName.trim() })
       setNewChildName('')
       setShowAddChild(false)
-    } catch (error) {
-      console.error('Failed to create child:', error)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Erreur lors de la création de l\'enfant')
+      console.error('Failed to create child:', err)
     } finally {
       setCreating(false)
     }
@@ -156,6 +159,9 @@ export function ChildrenPage() {
             </div>
             {creating && (
               <p className="text-xs text-gray-500 mt-1">Création en cours...</p>
+            )}
+            {error && (
+              <p className="text-xs text-red-600 mt-1">{error}</p>
             )}
           </form>
         </div>
