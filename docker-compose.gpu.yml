@@ -1,0 +1,55 @@
+# Docker Compose GPU Override for Production
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# Requires: nvidia-container-toolkit installed on host
+
+version: '3.8'
+
+services:
+  api:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+
+  worker-heavy:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      # Utiliser modèles Whisper plus gros avec GPU
+      - WHISPER_MODEL=medium
+
+  # Service OCR/STT dédié avec GPU (optionnel)
+  ml-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ml-worker
+    container_name: devoirs-ml-worker
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    depends_on:
+      - redis
+      - db
+    command: python -m app.workers.ml_worker

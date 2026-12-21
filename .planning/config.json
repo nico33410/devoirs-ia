@@ -1,0 +1,31 @@
+{
+  "project": "devoirs-ia",
+  "planningRoot": ".planning",
+  "workflow": {
+    "requireDiscussionBeforePlan": true,
+    "requirePlanBeforeExecute": true,
+    "requireVerificationBeforeComplete": true,
+    "autoCommit": true,
+    "commitPrefix": "gsd"
+  },
+  "phases": {
+    "defaultBranchPrefix": "phase",
+    "maxParallelWaves": 2
+  },
+  "templates": {
+    "phasePlan": ".claude/gsd-core/templates/plan.md",
+    "requirements": ".claude/gsd-core/templates/requirements.md",
+    "spec": ".claude/gsd-core/templates/spec.md"
+  },
+  "integrations": {
+    "github": false,
+    "linear": false,
+    "notion": false
+  },
+  "modelProfile": {
+    "discussion": "nvidia/nemotron-3-ultra-550b-a55b",
+    "planning": "nvidia/nemotron-3-ultra-550b-a55b",
+    "execution": "nvidia/nemotron-3-ultra-550b-a55b",
+    "review": "nvidia/nemotron-3-ultra-550b-a55b"
+  }
+}

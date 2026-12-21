@@ -1,0 +1,12 @@
+# ===========================================
+# Devoirs IA - Dockerfile Worker Heavy
+# Pour tâches OCR/STT intensives (scalable séparément)
+# ===========================================
+
+FROM devoirs-api:worker-heavy AS production
+
+# Override entrypoint pour worker Celery
+USER appuser
+
+# Queue "heavy" pour tâches OCR/STT longues
+CMD ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info", "--concurrency=1", "-Q", "heavy"]

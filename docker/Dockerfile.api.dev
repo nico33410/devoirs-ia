@@ -1,0 +1,24 @@
+# Development Dockerfile for API (extends production with dev tools)
+FROM devoirs-api:production AS development
+
+USER root
+
+# Install dev dependencies
+RUN pip install --no-cache-dir \
+    pytest \
+    pytest-asyncio \
+    pytest-cov \
+    httpx \
+    ruff \
+    black \
+    isort \
+    ipython \
+    ipdb
+
+# Install watchdog for auto-reload
+RUN pip install --no-cache-dir watchdog
+
+USER appuser
+
+# Override command for development
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app"]

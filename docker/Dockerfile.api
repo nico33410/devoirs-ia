@@ -1,0 +1,150 @@
+# ===========================================
+# Devoirs IA - Dockerfile API (FastAPI)
+# Multi-stage build pour image finale légère
+# ===========================================
+
+# -------------------------------------------
+# Stage 1: Base avec dépendances système
+# -------------------------------------------
+FROM python:3.11-slim AS base
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Dépendances système pour OCR, audio, compilation
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # OCR
+    tesseract-ocr \
+    tesseract-ocr-fra \
+    tesseract-ocr-eng \
+    libtesseract-dev \
+    # Audio (Whisper.cpp)
+    ffmpeg \
+    libsndfile1 \
+    # Build tools
+    build-essential \
+    cmake \
+    pkg-config \
+    # Git pour Whisper.cpp
+    git \
+    # curl pour télécharger modèles
+    curl \
+    # Nettoyage
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Créer utilisateur non-root (partagé par tous les stages)
+RUN groupadd -r appuser && useradd -r -g appuser appuser \
+    && mkdir -p /app/data /app/logs /app/uploads \
+    && chown -R appuser:appuser /app
+
+# -------------------------------------------
+# Stage 2: Builder - installation dépendances Python
+# -------------------------------------------
+FROM base AS builder
+
+# Copier fichiers de dépendances
+COPY backend/requirements.txt backend/requirements-dev.txt ./
+
+# Installer dépendances dans /install pour les copier après
+RUN pip install --prefix=/install -r requirements.txt
+
+# -------------------------------------------
+# Stage 3: Worker Heavy - avec modèles ML locaux
+# -------------------------------------------
+FROM base AS worker-heavy
+
+# Whisper.cpp - compilation statique (build tout, trouve le binaire CLI)
+ARG WHISPER_CPP_VERSION=v1.5.4
+RUN git clone --branch ${WHISPER_CPP_VERSION} --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cpp \
+    && cd /tmp/whisper.cpp \
+    && cmake -B build -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build build --config Release -j$(nproc) \
+    && find build -name "whisper*" -type f -executable | head -1 | xargs -I {} cp {} /usr/local/bin/whisper-cli \
+    && cp build/libwhisper.so /usr/local/lib/ \
+    && ldconfig \
+    && rm -rf /tmp/whisper.cpp
+
+# Télécharger modèles Whisper (base par défaut,可调整)
+ARG WHISPER_MODEL=base
+RUN mkdir -p /app/models/whisper \
+    && curl -L -o /app/models/whisper/ggml-${WHISPER_MODEL}.bin \
+    https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${WHISPER_MODEL}.bin
+
+# PaddleOCR (optionnel, plus précis que Tesseract pour écriture main)
+# RUN pip install --prefix=/install paddlepaddle paddleocr --index-url https://www.paddlepaddle.org.cn/packages/stable/cpu/
+
+COPY --from=builder /install /usr/local
+
+WORKDIR /app
+COPY backend/app ./app
+
+# -------------------------------------------
+# Stage 4: Development (hot reload)
+# -------------------------------------------
+FROM base AS development
+
+# Passer root pour installer globalement
+USER root
+
+# Installer dépendances dev
+RUN pip install --no-cache-dir \
+    pytest \
+    pytest-asyncio \
+    pytest-cov \
+    httpx \
+    ruff \
+    black \
+    isort \
+    ipython \
+    ipdb \
+    watchdog
+
+# Installer l'app en mode editable
+WORKDIR /app
+COPY backend/requirements.txt backend/requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
+
+# Revenir utilisateur non-root
+USER appuser
+
+# Exposer le port
+EXPOSE 8000
+
+# Commande avec hot reload
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app"]
+
+# -------------------------------------------
+# Stage 5: Production API
+# -------------------------------------------
+FROM base AS production
+
+COPY --from=builder /install /usr/local
+# Copier binaire whisper-cli et lib depuis worker-heavy
+COPY --from=worker-heavy /usr/local/bin/whisper-cli /usr/local/bin/
+COPY --from=worker-heavy /usr/local/lib/libwhisper.so /usr/local/lib/
+COPY --from=worker-heavy /app/models /app/models
+
+RUN ldconfig
+
+# Utilisateur non-root pour sécurité
+RUN groupadd -r appuser && useradd -r -g appuser appuser \
+    && mkdir -p /app/data /app/logs /app/uploads \
+    && chown -R appuser:appuser /app
+
+WORKDIR /app
+COPY backend/app ./app
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/alembic ./alembic
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
