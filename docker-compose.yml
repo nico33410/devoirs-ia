@@ -151,6 +151,8 @@ services:
       - WHISPER_MODEL=${WHISPER_MODEL:-base}
       - ENVIRONMENT=production
       - TZ=${TZ:-Europe/Paris}
+    networks:
+      - devoirs-network
     healthcheck:
       test: ["CMD", "celery", "-A", "app.workers.celery_app", "inspect", "ping"]
       interval: 30s
