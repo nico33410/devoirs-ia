@@ -10,6 +10,18 @@ import { usePasswordValidation } from '../../hooks/usePasswordValidation'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
+const resetPasswordSchema = z.object({
+  new_password: z.string()
+    .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
+    .max(128, 'Le mot de passe est trop long'),
+  confirm_password: z.string(),
+}).refine((data) => data.new_password === data.confirm_password, {
+  message: 'Les mots de passe ne correspondent pas',
+  path: ['confirm_password'],
+})
+
+type ResetPasswordForm = z.infer<typeof resetPasswordSchema>
+
 export function ResetPasswordPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
