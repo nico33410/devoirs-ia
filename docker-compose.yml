@@ -9,6 +9,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-devoirs}
       POSTGRES_USER: ${POSTGRES_USER:-devoirs}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: ${TZ:-Europe/Paris}
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./docker/init-db:/docker-entrypoint-initdb.d:ro
@@ -25,6 +26,8 @@ services:
     image: redis:7-alpine
     container_name: devoirs-redis
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    environment:
+      TZ: ${TZ:-Europe/Paris}
     volumes:
       - redis_data:/data
     healthcheck:
@@ -167,6 +170,8 @@ services:
       dockerfile: docker/Dockerfile.frontend
       target: production
     container_name: devoirs-frontend
+    environment:
+      TZ: ${TZ:-Europe/Paris}
     ports:
       - "3000:80"
     depends_on:

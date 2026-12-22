@@ -68,6 +68,7 @@ export function ResetPasswordPage() {
   const {
     newPassword,
     strength,
+    setNewPassword,
   } = usePasswordValidation()
 
   if (!token) {
@@ -202,6 +203,10 @@ export function ResetPasswordPage() {
                 className={`input pr-12 ${errors.new_password ? 'input-error' : ''}`}
                 placeholder="••••••••"
                 disabled={loading}
+                onChange={(e) => {
+                  register('new_password').onChange(e)
+                  setNewPassword(e.target.value)
+                }}
               />
               <button
                 type="button"
