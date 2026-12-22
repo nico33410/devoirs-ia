@@ -61,6 +61,7 @@
 | FR-6.5 | Affichage réponse IA (texte + option TTS) | P1 | Voix amicale |
 | FR-6.6 | Indicateur progression session (barre, badges) | P1 | Gamification légère |
 | FR-6.7 | Pas de navigation complexe, pas de settings | P0 | Enfant = utilisateur unique |
+| FR-6.8 | Choix avatar : emoji prédéfini OU upload image perso | P1 | Drag-drop / galerie, crop carré, stocké local |
 
 ### FR-7: Docker Deployment
 | ID | Requirement | Priority | Notes |
@@ -117,7 +118,7 @@
 - id, email, password_hash, created_at, settings_json
 
 ### Child
-- id, parent_id, prenom, age, niveau_scolaire, avatar, created_at
+- id, parent_id, prenom, age, niveau_scolaire, avatar (emoji/code), avatar_type (emoji|upload), avatar_url (si upload), created_at
 
 ### Session
 - id, child_id, matiere, sujet, statut (active/completed), started_at, ended_at, resume_parent
@@ -145,6 +146,8 @@
 - `GET /children` - Lister mes enfants
 - `GET /children/:id` - Détail enfant
 - `PATCH /children/:id` - Modifier
+- `POST /children/:id/avatar` - Upload avatar image (multipart) → retourne URL
+- `DELETE /children/:id/avatar` - Supprimer avatar upload → fallback emoji
 
 ### Sessions
 - `POST /sessions` - Démarrer session

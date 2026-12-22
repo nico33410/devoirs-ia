@@ -90,7 +90,18 @@ export function ResetPasswordPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Erreur lors de la réinitialisation')
+        // Extraire le message d'erreur (FastAPI retourne detail comme string ou array)
+        let errorMessage = 'Erreur lors de la réinitialisation'
+        if (errorData.detail) {
+          if (Array.isArray(errorData.detail)) {
+            errorMessage = errorData.detail.map((e: Record<string, unknown>) => String(e.msg ?? e.message ?? JSON.stringify(e))).join(', ')
+          } else if (typeof errorData.detail === 'string') {
+            errorMessage = errorData.detail
+          } else {
+            errorMessage = JSON.stringify(errorData.detail)
+          }
+        }
+        throw new Error(errorMessage)
       }
 
       setLoading(false)

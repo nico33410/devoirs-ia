@@ -13,8 +13,10 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Dépendances système pour OCR, audio, compilation
+# Dépendances système pour OCR, audio, compilation + timezone
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Timezone data
+    tzdata \
     # OCR
     tesseract-ocr \
     tesseract-ocr-fra \
@@ -33,6 +35,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     # Nettoyage
     && rm -rf /var/lib/apt/lists/*
+
+# Configurer timezone par défaut (peut être overridée par variable TZ au runtime)
+ENV TZ=Europe/Paris
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 WORKDIR /app
 

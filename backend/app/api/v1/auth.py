@@ -1,7 +1,7 @@
 # Devoirs IA - Auth Endpoints
 # Inscription, connexion, refresh token, reset password
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 import re
 import uuid
@@ -311,9 +311,9 @@ async def forgot_password(
 
     # Générer un token unique et aléatoire
     token = secrets.token_urlsafe(32)
-    expires_at = datetime.utcnow() + timedelta(hours=1)
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
 
-    user.password_reset_token = token
+    user.reset_token = token
     user.reset_token_expires = expires_at
     await db.commit()
 
@@ -338,7 +338,7 @@ async def reset_password(
             detail="Token invalide ou expiré",
         )
 
-    if user.reset_token_expires < datetime.utcnow():
+    if user.reset_token_expires < datetime.now(timezone.utc):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Token expiré",
