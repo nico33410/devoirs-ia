@@ -9,7 +9,7 @@ from app.config import Settings
 
 
 @pytest.mark.asyncio
-async def test_bootstrap_creates_admin(temp_db, monkeypatch):
+async def test_bootstrap_creates_admin(db_session, monkeypatch):
     """Test que le bootstrap cree un admin avec les bons flags."""
     # Configurer les variables d'environnement via Settings
     test_settings = Settings(
@@ -33,27 +33,25 @@ async def test_bootstrap_creates_admin(temp_db, monkeypatch):
     app.config.get_settings = lambda: test_settings
 
     try:
-        async with temp_db() as session:
-            await bootstrap_admin(session)
+        await bootstrap_admin(db_session)
 
         # Verifier que l'admin a ete cree
-        async with temp_db() as session:
-            result = await session.execute(select(User).where(User.is_admin == True))
-            admin = result.scalar_one_or_none()
+        result = await db_session.execute(select(User).where(User.is_admin == True))
+        admin = result.scalar_one_or_none()
 
-            assert admin is not None, "Admin devrait etre cree"
-            assert admin.email == "test@admin.com"
-            assert admin.is_verified is True
-            assert admin.is_active is True
-            assert admin.is_admin is True
-            assert admin.must_change_password is True
-            assert admin.full_name == "Test Admin"
+        assert admin is not None, "Admin devrait etre cree"
+        assert admin.email == "test@admin.com"
+        assert admin.is_verified is True
+        assert admin.is_active is True
+        assert admin.is_admin is True
+        assert admin.must_change_password is True
+        assert admin.full_name == "Test Admin"
     finally:
         app.config.get_settings = original_get_settings
 
 
 @pytest.mark.asyncio
-async def test_bootstrap_idempotent(temp_db, monkeypatch):
+async def test_bootstrap_idempotent(db_session, monkeypatch):
     """Test que le bootstrap est idempotent (double appel = 1 seul admin)."""
     test_settings = Settings(
         ENVIRONMENT="test",
@@ -73,24 +71,22 @@ async def test_bootstrap_idempotent(temp_db, monkeypatch):
     app.config.get_settings = lambda: test_settings
 
     try:
-        async with temp_db() as session:
-            # Premier appel
-            await bootstrap_admin(session)
-            
-            # Deuxieme appel
-            await bootstrap_admin(session)
+        # Premier appel
+        await bootstrap_admin(db_session)
+        
+        # Deuxieme appel
+        await bootstrap_admin(db_session)
 
         # Verifier qu'il n'y a qu'un seul admin
-        async with temp_db() as session:
-            result = await session.execute(select(User).where(User.is_admin == True))
-            admins = result.scalars().all()
-            assert len(admins) == 1, "Un seul admin devrait exister"
+        result = await db_session.execute(select(User).where(User.is_admin == True))
+        admins = result.scalars().all()
+        assert len(admins) == 1, "Un seul admin devrait exister"
     finally:
         app.config.get_settings = original_get_settings
 
 
 @pytest.mark.asyncio
-async def test_bootstrap_disabled(temp_db, monkeypatch):
+async def test_bootstrap_disabled(db_session, monkeypatch):
     """Test que le bootstrap est desactive avec ADMIN_BOOTSTRAP_DISABLED=true."""
     test_settings = Settings(
         ENVIRONMENT="test",
@@ -113,16 +109,15 @@ async def test_bootstrap_disabled(temp_db, monkeypatch):
         await bootstrap_admin()
 
         # Verifier qu'aucun admin n'a ete cree
-        async with temp_db() as session:
-            result = await session.execute(select(User).where(User.is_admin == True))
-            admin = result.scalar_one_or_none()
-            assert admin is None, "Aucun admin ne devrait etre cree quand desactive"
+        result = await db_session.execute(select(User).where(User.is_admin == True))
+        admin = result.scalar_one_or_none()
+        assert admin is None, "Aucun admin ne devrait etre cree quand desactive"
     finally:
         app.config.get_settings = original_get_settings
 
 
 @pytest.mark.asyncio
-async def test_bootstrap_skipped_missing_env(temp_db, monkeypatch):
+async def test_bootstrap_skipped_missing_env(db_session, monkeypatch):
     """Test que le bootstrap est ignore si variables manquantes."""
     test_settings = Settings(
         ENVIRONMENT="test",
@@ -145,9 +140,8 @@ async def test_bootstrap_skipped_missing_env(temp_db, monkeypatch):
         await bootstrap_admin()
 
         # Verifier qu'aucun admin n'a ete cree
-        async with temp_db() as session:
-            result = await session.execute(select(User).where(User.is_admin == True))
-            admin = result.scalar_one_or_none()
-            assert admin is None, "Aucun admin ne devrait etre cree sans config"
+        result = await db_session.execute(select(User).where(User.is_admin == True))
+        admin = result.scalar_one_or_none()
+        assert admin is None, "Aucun admin ne devrait etre cree sans config"
     finally:
         app.config.get_settings = original_get_settings
