@@ -92,7 +92,8 @@ jobs:
           POSTGRES_DB: devoirs_test
           POSTGRES_USER: devoirs
           POSTGRES_PASSWORD: test_password
-        ports: 5432:5432
+        ports:
+          - "5432:5432"
         options: >-
           --health-cmd "pg_isready -U devoirs -d devoirs_test"
           --health-interval 10s
@@ -100,7 +101,8 @@ jobs:
           --health-retries 5
       redis:
         image: redis:7-alpine
-        ports: 6379:6379
+        ports:
+          - "6379:6379"
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s

@@ -4,7 +4,7 @@
 import tempfile
 import os
 from pathlib import Path
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Callable
 
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
@@ -22,56 +22,60 @@ def temp_db_path() -> str:
         return f.name
 
 
+class TestDatabase:
+    """Wrapper pour gérer la DB de test."""
+    def __init__(self, db_path: str):
+        self.db_path = db_path
+        self.engine = None
+        self.async_session = None
+    
+    async def setup(self):
+        self.engine = create_async_engine(
+            f"sqlite+aiosqlite:///{self.db_path}",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        async with self.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        self.async_session = async_sessionmaker(
+            self.engine, class_=AsyncSession, expire_on_commit=False
+        )
+        
+        # Override de la dépendance get_session
+        async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
+            async with self.async_session() as session:
+                try:
+                    yield session
+                    await session.commit()
+                except Exception:
+                    await session.rollback()
+                    raise
+                finally:
+                    await session.close()
+        app.dependency_overrides[get_session] = override_get_session
+    
+    async def get_session(self) -> AsyncSession:
+        return self.async_session()
+    
+    async def teardown(self):
+        app.dependency_overrides.clear()
+        await self.engine.dispose()
+        try:
+            os.unlink(self.db_path)
+        except FileNotFoundError:
+            pass
+
+
 @pytest.fixture(scope="function")
-async def temp_db(temp_db_path: str) -> AsyncGenerator[async_sessionmaker, None]:
-    """
-    Crée une base de données SQLite temporaire pour chaque test.
-    Utilise un fichier physique (pas :memory:) pour supporter les transactions.
-    """
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{temp_db_path}",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-
-    # Créer les tables
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    async_session = async_sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
-
-    # Override de la dépendance get_session
-    async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
-        async with async_session() as session:
-            try:
-                yield session
-                await session.commit()
-            except Exception:
-                await session.rollback()
-                raise
-            finally:
-                await session.close()
-
-    app.dependency_overrides[get_session] = override_get_session
-
-    yield async_session
-
-    # Cleanup
-    app.dependency_overrides.clear()
-    await engine.dispose()
-    try:
-        os.unlink(temp_db_path)
-    except FileNotFoundError:
-        pass
-
-
-@pytest.fixture(scope="function")
-async def db_session(temp_db) -> AsyncGenerator[AsyncSession, None]:
+async def db_session(temp_db_path: str) -> AsyncGenerator[AsyncSession, None]:
     """Retourne une session DB pour le test courant."""
-    async with temp_db() as session:
+    test_db = TestDatabase(temp_db_path)
+    await test_db.setup()
+    
+    async with test_db.async_session() as session:
         yield session
+    
+    await test_db.teardown()
 
 
 @pytest.fixture
