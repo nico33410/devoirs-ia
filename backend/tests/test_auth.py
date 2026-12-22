@@ -17,6 +17,9 @@ from app.api.v1.auth import (
 @pytest.mark.asyncio
 async def test_change_password_success(db_session):
     """Mot de passe actuel correct -> 204 (pas d'exception), hash mis a jour, must_change_password=False."""
+    # db_session est une factory, créer la session
+    session = db_session()
+    
     # Creer un utilisateur avec un mot de passe connu
     user = User(
         email="user@test.com",
@@ -26,14 +29,13 @@ async def test_change_password_success(db_session):
         is_verified=True,
         must_change_password=False,
     )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
     user_id = user.id
 
-    # Relire l'utilisateur dans une nouvelle session (meme fichier DB)
-    # Note: db_session est la même session (fixture function scope)
-    result = await db_session.execute(select(User).where(User.id == user_id))
+    # Relire l'utilisateur
+    result = await session.execute(select(User).where(User.id == user_id))
     user = result.scalar_one()
 
     request = ChangePasswordRequest(
@@ -43,7 +45,7 @@ async def test_change_password_success(db_session):
     )
 
     # Appel direct de l'endpoint : 204 = pas de retour, pas d'exception
-    await change_password(request=request, current_user=user, db=db_session)
+    await change_password(request=request, current_user=user, db=session)
 
     # Verifier que le flag est mis a jour
     assert user.must_change_password is False
@@ -51,11 +53,15 @@ async def test_change_password_success(db_session):
     # Verifier que le nouveau mot de passe fonctionne et l'ancien ne fonctionne plus
     assert verify_password("NewSecurePass456!", user.password_hash)
     assert not verify_password("CurrentPass123!", user.password_hash)
+    
+    await session.close()
 
 
 @pytest.mark.asyncio
 async def test_change_password_wrong_current_password(db_session):
     """Mot de passe actuel incorrect -> HTTPException 400, mot de passe inchangé."""
+    session = db_session()
+    
     user = User(
         email="user2@test.com",
         password_hash=get_password_hash("CurrentPass123!"),
@@ -64,12 +70,12 @@ async def test_change_password_wrong_current_password(db_session):
         is_verified=True,
         must_change_password=False,
     )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
     user_id = user.id
 
-    result = await db_session.execute(select(User).where(User.id == user_id))
+    result = await session.execute(select(User).where(User.id == user_id))
     user = result.scalar_one()
 
     request = ChangePasswordRequest(
@@ -79,7 +85,7 @@ async def test_change_password_wrong_current_password(db_session):
     )
 
     with pytest.raises(HTTPException) as exc_info:
-        await change_password(request=request, current_user=user, db=db_session)
+        await change_password(request=request, current_user=user, db=session)
 
     assert exc_info.value.status_code == 400
     assert "incorrect" in exc_info.value.detail.lower()
@@ -87,3 +93,5 @@ async def test_change_password_wrong_current_password(db_session):
     # Verifier que le mot de passe n'a pas change
     assert verify_password("CurrentPass123!", user.password_hash)
     assert not verify_password("NewSecurePass456!", user.password_hash)
+    
+    await session.close()

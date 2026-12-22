@@ -1,0 +1,123 @@
+{
+  "findings": [
+    {
+      "title": "Child authentication code exposed in URL path",
+      "severity": "high",
+      "confidence": "high",
+      "category": "auth-bypass",
+      "cwe": "CWE-598",
+      "file": "frontend/src/App.tsx",
+      "line": 52,
+      "attacker": "Attacker obtaining childCode via Referer leak, shoulder surfing, browser history",
+      "path": "App.tsx:52 defines route /child/:childCode -> ChildHomePage.tsx (u009) uses childCode for API calls -> backend validates code",
+      "missing_control": "Child code should not be in URL; use secure session cookie or localStorage with short expiry, or POST-based authentication",
+      "impact": "Attacker obtaining childCode (via Referer leak, shoulder surfing, history) gains full access to child's sessions and data (CRITICAL asset per threat model)",
+      "fix": "Move child authentication to secure httpOnly cookie or Authorization header; validate childCode via POST then establish session token",
+      "threat_model_refs": ["W-2", "A3"],
+      "tracked": ""
+    },
+    {
+      "title": "No Content Security Policy in Vite build or HTML",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "missing-security-headers",
+      "cwe": "CWE-693",
+      "file": "frontend/vite.config.ts",
+      "line": 1,
+      "attacker": "Attacker exploiting XSS via compromised dependency or injection",
+      "path": "vite.config.ts lacks CSP plugin; index.html lacks CSP meta tag -> browser has no CSP fallback if nginx misconfigured",
+      "missing_control": "CSP header/meta tag with restrictive directives (script-src 'self', style-src 'self' 'unsafe-inline' fonts.googleapis.com, etc.)",
+      "impact": "XSS vulnerabilities (including supply chain via compromised dependencies) have unrestricted execution",
+      "fix": "Add vite-plugin-csp or configure CSP in nginx with fallback meta tag in index.html",
+      "threat_model_refs": ["W-1", "NW-1"],
+      "tracked": ""
+    },
+    {
+      "title": "No referrer-policy set; childCode leaked via Referer header",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "info-disclosure",
+      "cwe": "CWE-598",
+      "file": "frontend/index.html",
+      "line": 1,
+      "attacker": "Third-party sites receiving childCode via Referer header",
+      "path": "index.html lacks referrer-policy -> child navigates to external link (e.g., help, resources) -> Referer contains childCode",
+      "missing_control": "referrer-policy: strict-origin-when-cross-origin or no-referrer meta tag or header",
+      "impact": "Third-party sites receive child authentication code in Referer header",
+      "fix": "Add <meta name='referrer' content='strict-origin-when-cross-origin'> or configure Referrer-Policy header in nginx",
+      "threat_model_refs": ["W-2", "A3"],
+      "tracked": ""
+    },
+    {
+      "title": "Google Fonts loaded without Subresource Integrity",
+      "severity": "low",
+      "confidence": "medium",
+      "category": "supply-chain",
+      "cwe": "CWE-829",
+      "file": "frontend/index.html",
+      "line": 12,
+      "attacker": "Compromised Google Fonts CDN injecting malicious CSS",
+      "path": "index.html:12 loads fonts.googleapis.com/css2?... -> browser applies CSS without integrity verification",
+      "missing_control": "Subresource Integrity (integrity attribute) or self-hosted fonts",
+      "impact": "Supply chain attack via compromised Google Fonts CDN could execute CSS-based attacks (exfiltration, UI redress)",
+      "fix": "Self-host Inter and Nunito fonts, or add integrity hashes (requires fixed font versions)",
+      "threat_model_refs": ["W-9"],
+      "tracked": ""
+    },
+    {
+      "title": "Hardcoded internal Docker service name in dev proxy",
+      "severity": "low",
+      "confidence": "high",
+      "category": "info-disclosure",
+      "cwe": "CWE-200",
+      "file": "frontend/vite.config.ts",
+      "line": 6,
+      "attacker": "Information exposure of internal service naming (dev only)",
+      "path": "vite.config.ts:6 defines VITE_API_BACKEND='http://api:8000' -> lines 47-48 use in proxy config (dev only)",
+      "missing_control": "Use environment variable for backend URL even in dev",
+      "impact": "Information exposure of internal service naming (low risk, dev only)",
+      "fix": "Replace hardcoded value with import.meta.env.VITE_API_BACKEND || 'http://localhost:8000'",
+      "threat_model_refs": ["W-9"],
+      "tracked": ""
+    }
+  ],
+  "leads": [
+    {
+      "file": "frontend/src/contexts/AuthContext.tsx",
+      "line": 1,
+      "question": "Verify JWT storage (localStorage vs httpOnly cookie), token validation, refresh logic, and logout cleanup"
+    },
+    {
+      "file": "frontend/src/components/ProtectedRoute.tsx",
+      "line": 1,
+      "question": "Verify auth enforcement for parent routes checks JWT validity and expiration correctly"
+    },
+    {
+      "file": "frontend/src/pages/child/HomePage.tsx",
+      "line": 1,
+      "question": "Verify childCode validation flow and whether code is stored in client state after initial auth"
+    },
+    {
+      "file": "frontend/src/services/api.ts",
+      "line": 1,
+      "question": "Verify axios interceptors handle token attachment, refresh on 401, and error logging without leaking secrets"
+    }
+  ],
+  "open": [
+    {
+      "file": "frontend/package.json",
+      "line": 12,
+      "claim": "Production dependencies may have known vulnerabilities (axios, vite, vite-plugin-pwa, etc.)",
+      "decides": "npm audit results",
+      "look": "Run 'npm audit' in frontend directory or check GitHub Dependabot alerts"
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 1,
+      "claim": "nginx may not actually set CSP and Referrer-Policy headers as claimed in threat model",
+      "decides": "Actual nginx.conf header configuration",
+      "look": "docker/nginx.conf (u006) for add_header Content-Security-Policy and Referrer-Policy directives"
+    }
+  ],
+  "notes": "Unit u007 covers frontend build configuration and routing entry points. Child authentication via code-in-URL is the primary risk (W-2). NW-1 (Self-XSS enfant) is accepted per threat model but CSP would provide defense in depth. Service Worker registration is standard PWA practice. Dev-only proxy configuration exposes internal topology but not production risk."
+}

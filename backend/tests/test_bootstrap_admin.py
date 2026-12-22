@@ -33,10 +33,12 @@ async def test_bootstrap_creates_admin(db_session, monkeypatch):
     app.config.get_settings = lambda: test_settings
 
     try:
-        await bootstrap_admin(db_session)
+        session = db_session()
+        await bootstrap_admin(session)
 
         # Verifier que l'admin a ete cree
-        result = await db_session.execute(select(User).where(User.is_admin == True))
+        session2 = db_session()
+        result = await session2.execute(select(User).where(User.is_admin == True))
         admin = result.scalar_one_or_none()
 
         assert admin is not None, "Admin devrait etre cree"
@@ -46,6 +48,9 @@ async def test_bootstrap_creates_admin(db_session, monkeypatch):
         assert admin.is_admin is True
         assert admin.must_change_password is True
         assert admin.full_name == "Test Admin"
+        
+        await session.close()
+        await session2.close()
     finally:
         app.config.get_settings = original_get_settings
 
@@ -71,16 +76,21 @@ async def test_bootstrap_idempotent(db_session, monkeypatch):
     app.config.get_settings = lambda: test_settings
 
     try:
+        session = db_session()
         # Premier appel
-        await bootstrap_admin(db_session)
+        await bootstrap_admin(session)
         
         # Deuxieme appel
-        await bootstrap_admin(db_session)
+        await bootstrap_admin(session)
 
         # Verifier qu'il n'y a qu'un seul admin
-        result = await db_session.execute(select(User).where(User.is_admin == True))
+        session2 = db_session()
+        result = await session2.execute(select(User).where(User.is_admin == True))
         admins = result.scalars().all()
         assert len(admins) == 1, "Un seul admin devrait exister"
+        
+        await session.close()
+        await session2.close()
     finally:
         app.config.get_settings = original_get_settings
 
@@ -109,9 +119,12 @@ async def test_bootstrap_disabled(db_session, monkeypatch):
         await bootstrap_admin()
 
         # Verifier qu'aucun admin n'a ete cree
-        result = await db_session.execute(select(User).where(User.is_admin == True))
+        session = db_session()
+        result = await session.execute(select(User).where(User.is_admin == True))
         admin = result.scalar_one_or_none()
         assert admin is None, "Aucun admin ne devrait etre cree quand desactive"
+        
+        await session.close()
     finally:
         app.config.get_settings = original_get_settings
 
@@ -140,8 +153,11 @@ async def test_bootstrap_skipped_missing_env(db_session, monkeypatch):
         await bootstrap_admin()
 
         # Verifier qu'aucun admin n'a ete cree
-        result = await db_session.execute(select(User).where(User.is_admin == True))
+        session = db_session()
+        result = await session.execute(select(User).where(User.is_admin == True))
         admin = result.scalar_one_or_none()
         assert admin is None, "Aucun admin ne devrait etre cree sans config"
+        
+        await session.close()
     finally:
         app.config.get_settings = original_get_settings

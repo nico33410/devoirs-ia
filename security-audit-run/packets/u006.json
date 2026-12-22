@@ -1,0 +1,150 @@
+{
+  "findings": [
+    {
+      "file": "docker/nginx.conf",
+      "line": 23,
+      "cwe": "CWE-693",
+      "severity": "high",
+      "confidence": "high",
+      "description": "The location block for static assets (lines 23-27) defines its own 'add_header Cache-Control', which causes nginx to drop all 'add_header' directives from the server context. Static assets (JS, CSS, images, fonts) are served without X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, and Referrer-Policy headers.",
+      "path": "nginx.conf:17-20 (server headers defined) -> nginx.conf:23-27 (location block overrides them via add_header inheritance behavior)",
+      "threat_model_refs": ["W-2", "Security Controls: Security headers (nginx)"],
+      "threat_model_conflict": "Threat model claims 'Security headers (nginx): CSP, HSTS, etc.' are present, but static assets lack basic security headers due to nginx add_header inheritance behavior"
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 5,
+      "cwe": "CWE-319",
+      "severity": "critical",
+      "confidence": "high",
+      "description": "Nginx only listens on port 80 (HTTP) with no HTTPS/TLS configuration. All traffic including children's session data, authentication tokens, and parental alerts travels in cleartext. Threat model lists TLS termination at nginx as an open question but it's not implemented.",
+      "path": "nginx.conf:5 (listen 80) -> all proxied locations (/api/, /ws/, /events/) transmit data unencrypted",
+      "threat_model_refs": ["W-2", "Open Questions: TLS termination"],
+      "threat_model_conflict": "Threat model assumes 'nginx (port 443) -> backend (8000)' but config only has port 80"
+    },
+    {
+      "file": "docker/Dockerfile.api",
+      "line": 129,
+      "cwe": "CWE-1188",
+      "severity": "high",
+      "confidence": "high",
+      "description": "Production stage (line 129) uses 'FROM base', which includes build-essential, cmake, pkg-config, git, curl installed at lines 17-37. These build tools remain in the final production image, significantly increasing attack surface. Production images should only contain runtime dependencies.",
+      "path": "Dockerfile.api:17-37 (build tools installed in base) -> Dockerfile.api:129 (production FROM base)",
+      "threat_model_refs": ["W-9", "Security Controls: Docker non-root"]
+    },
+    {
+      "file": "docker/Dockerfile.api",
+      "line": 68,
+      "cwe": "CWE-829",
+      "severity": "high",
+      "confidence": "high",
+      "description": "Whisper.cpp is cloned from GitHub using a tag (v1.5.4) at line 68, which can be moved to a different commit. Whisper model is downloaded from HuggingFace at lines 80-81 without checksum verification. Both are supply chain risks allowing malicious code injection during build.",
+      "path": "Dockerfile.api:68 (git clone) -> Dockerfile.api:72-73 (binary copied to /usr/local/bin) -> Dockerfile.api:133 (copied to production)",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 4,
+      "cwe": "CWE-770",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "No rate limiting configured (no limit_req_zone, limit_req directives). Threat model W-8 explicitly identifies rate limiting as absent and wanted for brute force login and flood interactions.",
+      "path": "nginx.conf:4-86 (entire server config lacks rate limiting)",
+      "threat_model_refs": ["W-8"]
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 4,
+      "cwe": "CWE-770",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "No client_max_body_size directive set, allowing unlimited request body sizes. This enables DoS via large file uploads to /api/ endpoints (interactions with images/audio). Threat model W-4 mentions file upload risks.",
+      "path": "nginx.conf:37-46 (/api/ proxy accepts unbounded request bodies)",
+      "threat_model_refs": ["W-4", "W-8"]
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 42,
+      "cwe": "CWE-346",
+      "severity": "medium",
+      "confidence": "medium",
+      "description": "proxy_set_header X-Forwarded-For uses $proxy_add_x_forwarded_for which appends to any client-supplied X-Forwarded-For header. If backend uses this header for authentication/authorization decisions without validating it comes from trusted proxy, attackers can spoof their IP. Repeated at lines 56, 68, 88 for other proxy locations.",
+      "path": "nginx.conf:42 (X-Forwarded-For set) -> backend trust validation (outside unit)",
+      "threat_model_refs": ["W-1", "W-2"],
+      "holds_if": "Backend uses X-Forwarded-For for access control decisions without validating it originates from nginx proxy"
+    },
+    {
+      "file": "docker/Dockerfile.api",
+      "line": 9,
+      "cwe": "CWE-829",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "FROM python:3.11-slim uses a mutable tag instead of a pinned digest. The image can change upstream, leading to unreproducible builds and potential supply chain compromise.",
+      "path": "Dockerfile.api:9 (base image) -> all downstream stages",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker/Dockerfile.frontend",
+      "line": 9,
+      "cwe": "CWE-829",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "FROM node:20-alpine (line 9) and FROM nginx:alpine (line 51) use mutable tags instead of pinned digests. Supply chain risk for both builder and production images.",
+      "path": "Dockerfile.frontend:9 (builder) -> Dockerfile.frontend:51 (production)",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker/Dockerfile.frontend",
+      "line": 20,
+      "cwe": "CWE-1104",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "npm ci uses --no-audit flag (line 20), disabling security vulnerability scanning of dependencies during build. Same at line 40 for dev stage. This removes a critical security control for detecting vulnerable dependencies.",
+      "path": "Dockerfile.frontend:20 (builder) -> Dockerfile.frontend:40 (dev)",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 17,
+      "cwe": "CWE-693",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "No Content-Security-Policy header configured. Threat model security controls lists 'CSP, HSTS, etc.' as existing but nginx config only has basic headers. CSP is critical for mitigating XSS and data injection attacks, especially for a child-facing application.",
+      "path": "nginx.conf:17-20 (security headers defined, CSP missing)",
+      "threat_model_refs": ["Security Controls: Security headers (nginx)", "W-2"],
+      "threat_model_conflict": "Threat model claims 'Security headers (nginx): CSP, HSTS, etc.' are present but CSP is not configured"
+    }
+  ],
+  "leads": [
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify backend validates X-Forwarded-For header only from trusted nginx proxy and does not use it for authentication/authorization decisions"
+    },
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 1,
+      "question": "Verify application-level rate limiting is implemented as defense in depth since nginx lacks it"
+    },
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify application enforces file upload size limits since nginx has no client_max_body_size"
+    },
+    {
+      "file": "docker-compose.yml",
+      "line": 1,
+      "question": "Check if TLS termination is configured via Cloudflare Tunnel or other mechanism since nginx only listens on port 80"
+    }
+  ],
+  "open": [
+    {
+      "file": "docker/nginx.conf",
+      "line": 5,
+      "claim": "TLS termination is not configured at nginx, leaving all traffic unencrypted",
+      "decides": "Whether TLS is terminated externally (Cloudflare Tunnel, load balancer) or not at all",
+      "look": "docker-compose.yml, docker-compose.gpu.yml, docker-compose.override.yml, and infrastructure configuration for TLS termination setup"
+    }
+  ],
+  "notes": "Unit u006 covers Dockerfiles and nginx configuration. Critical finding: nginx serves only HTTP (port 80) with no TLS, exposing children's data (CRITICAL asset per threat model) in cleartext. High finding: nginx add_header inheritance bug removes security headers from static assets. Multiple supply chain risks from unpinned base images and unverified downloads in Dockerfile.api. Missing rate limiting and upload size limits at nginx layer despite threat model W-8 and W-4 explicitly wanting them."
+}

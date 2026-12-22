@@ -1,0 +1,132 @@
+{
+  "findings": [
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 286,
+      "cwe": "CWE-532",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "secrets-in-logs",
+      "title": "Reset password token logged in development mode",
+      "attacker": "Developer or log aggregator with access to development logs",
+      "path": "forgot-password endpoint -> _send_password_reset_email -> logger.warning with token at line 286",
+      "missing_control": "Reset token should never be logged, even in development mode",
+      "impact": "Password reset token exposed in logs allows account takeover if logs are accessed",
+      "fix": "Remove token from log message or redact it; log only that a token was generated",
+      "threat_model_refs": ["W-10"],
+      "tracked": "TODO at auth.py:286 - development mode token logging"
+    },
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 175,
+      "cwe": "CWE-307",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "missing-rate-limit",
+      "title": "No rate limiting on authentication endpoints",
+      "attacker": "Unauthenticated attacker from internet",
+      "path": "POST /auth/login (line 208) -> no rate limit check -> bcrypt verification; POST /auth/register (line 175) -> no rate limit; POST /auth/forgot-password (line 295) -> no rate limit; POST /auth/reset-password (line 326) -> no rate limit",
+      "missing_control": "Rate limiting on auth endpoints to prevent brute force and enumeration",
+      "impact": "Attacker can brute force passwords, enumerate emails via timing, or flood reset emails",
+      "fix": "Add rate limiting middleware (e.g., slowapi with Redis) on /auth/* routes with appropriate limits",
+      "threat_model_refs": ["W-8"],
+      "tracked": "Threat model W-8: Rate limiting absent - brute force login, flood interactions"
+    },
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 130,
+      "cwe": "CWE-347",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "jwt-missing-claims",
+      "title": "JWT tokens missing standard security claims",
+      "attacker": "Attacker with stolen or replayed token",
+      "path": "create_access_token (line 130) -> creates token with only exp, type, sub, email; create_refresh_token (line 137) -> creates token with only exp, type, sub; get_current_user (line 144) -> validates only exp, type, sub",
+      "missing_control": "JWT tokens should include iat (issued at), jti (unique ID for replay protection), aud (audience), iss (issuer) claims",
+      "impact": "Tokens vulnerable to replay attacks (no jti), cross-service substitution (no aud/iss), and unclear token age (no iat)",
+      "fix": "Add iat, jti (uuid4), aud, iss to both access and refresh token payloads; validate aud/iss in get_current_user",
+      "threat_model_refs": ["W-3"],
+      "tracked": "Threat model W-3: JWT forgery - algo confusion, weak key, replay"
+    },
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 154,
+      "cwe": "CWE-347",
+      "severity": "low",
+      "confidence": "medium",
+      "category": "jwt-algorithm-confusion",
+      "title": "JWT decode algorithm list not strictly pinned",
+      "attacker": "Attacker who can influence server configuration (unlikely in practice)",
+      "path": "get_current_user (line 154) -> jwt.decode with algorithms=[settings.JWT_ALGORITHM]; refresh_token (line 358) -> same pattern",
+      "missing_control": "JWT decode should hardcode single algorithm ['HS256'] instead of reading from config list",
+      "impact": "If config is ever changed to allow multiple algorithms, algorithm confusion attack becomes possible",
+      "fix": "Change algorithms=[settings.JWT_ALGORITHM] to algorithms=['HS256'] in both decode calls",
+      "threat_model_refs": ["W-3"]
+    },
+    {
+      "file": "backend/app/api/v1/__init__.py",
+      "line": 14,
+      "cwe": "CWE-1053",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "absent-control-deployment-gap",
+      "title": "Critical API sub-routers commented out, leaving security controls unenforced",
+      "attacker": "Authenticated parent user (if routes were enabled without review)",
+      "path": "__init__.py lines 14-16 -> sessions, interactions, alerts routers commented out -> endpoints not mounted -> authorization checks in those files never execute",
+      "missing_control": "All designed API routes must be mounted for security controls to be active",
+      "impact": "Child data isolation, session ownership, and alert access controls exist in code but are not deployed; if enabled without review, gaps may exist",
+      "fix": "Uncomment router inclusions after verifying all authorization checks are correct; add integration tests for child isolation",
+      "threat_model_refs": ["W-1", "W-2"],
+      "tracked": "Commented code at lines 14-16 indicates known incomplete deployment"
+    },
+    {
+      "file": "backend/app/api/v1/middleware/logging.py",
+      "line": 29,
+      "cwe": "CWE-532",
+      "severity": "low",
+      "confidence": "medium",
+      "category": "secrets-in-logs",
+      "title": "Logging middleware logs all query parameters risking sensitive data exposure",
+      "attacker": "Log aggregator or developer with access to structured logs",
+      "path": "LoggingMiddleware.dispatch (line 19) -> logger.info with query_params=dict(request.query_params) at line 29",
+      "missing_control": "Query parameters should be filtered for sensitive keys before logging",
+      "impact": "If any endpoint accepts sensitive data via query parameters (tokens, passwords, secret, key, auth), they will be logged in plaintext",
+      "fix": "Add allowlist of safe query param keys or denylist of sensitive keys (token, password, secret, key, auth) before logging",
+      "threat_model_refs": ["W-10"]
+    }
+  ],
+  "leads": [
+    {
+      "file": "backend/app/config.py",
+      "line": 1,
+      "question": "Verify JWT_SECRET strength (entropy), JWT_ALGORITHM value, ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_DAYS, and FRONTEND_URL for reset link construction"
+    },
+    {
+      "file": "backend/app/models/user.py",
+      "line": 1,
+      "question": "Verify User model has reset_token and reset_token_expires columns with appropriate types; check if reset_token is indexed for lookup performance"
+    },
+    {
+      "file": "backend/app/main.py",
+      "line": 1,
+      "question": "Verify rate limiting middleware is not already added at application level; check CORS origins configuration"
+    }
+  ],
+  "open": [
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 1089,
+      "claim": "Reset token uses secrets.token_urlsafe(32) which provides 256 bits of entropy - sufficient for brute force resistance",
+      "decides": "Token entropy depends on secrets module using OS CSPRNG; in containerized environments, verify /dev/urandom or getrandom() is available and not blocked",
+      "look": "Dockerfile.api and deployment environment for entropy source availability"
+    },
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1629,
+      "claim": "Image and audio upload endpoints (lines 130-153) are not implemented (501) but will accept UploadFile when implemented",
+      "decides": "File upload validation (type, size, content scanning) must be added before enabling these endpoints to prevent W-4 (path traversal, malware, XXE)",
+      "look": "Future implementation of OCR/STT tasks in backend/app/workers/tasks/ocr.py and stt.py"
+    }
+  ],
+  "notes": "Unit u003 covers API v1 routes and middleware. Key threat model priorities W-1 (auth bypass), W-2 (child data leak), W-3 (JWT forgery), W-8 (rate limiting) addressed. Routers for sessions, interactions, alerts are commented out in __init__.py - this is a deployment gap where security controls exist in code but are not active. No rate limiting on any auth endpoints. JWT tokens lack replay protection (jti) and audience binding. Reset token logged in dev mode. Logging middleware logs all query params."
+}

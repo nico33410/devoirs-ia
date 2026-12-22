@@ -1,0 +1,43 @@
+{
+  "findings": [
+    {
+      "title": "Child mode authentication bypass in ProtectedRoute",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "auth-bypass",
+      "cwe": "CWE-306",
+      "file": "frontend/src/components/ProtectedRoute.tsx",
+      "line": 1112,
+      "attacker": "Unauthenticated internet attacker accessing child routes directly",
+      "path": "ProtectedRoute.tsx:1112-1115 (childMode branch returns Outlet without any auth check) -> child page (u009) must validate child code/QR",
+      "missing_control": "No authentication or child-code validation in ProtectedRoute childMode path; relies entirely on downstream page validation",
+      "impact": "If child pages (u009) fail to validate the child access code/QR from URL, an attacker could access child sessions without authorization",
+      "fix": "Add child code validation in ProtectedRoute or ensure child pages implement mandatory validation; consider a shared validation hook",
+      "threat_model_refs": ["W-1", "W-2"],
+      "threat_model_conflict": "Threat model states Enfant is 'Non-authentifié (code parent/QR)' with access to '/child/{id}', implying code validation is the control. This finding reports that the validation is deferred to child pages without enforcement at the route level.",
+      "tracked": ""
+    }
+  ],
+  "leads": [
+    {
+      "file": "frontend/src/pages/child/HomePage.tsx",
+      "line": 1,
+      "question": "Verify that child page validates the child access code/QR from URL before rendering any child data or allowing session creation"
+    },
+    {
+      "file": "frontend/src/pages/child/SessionPage.tsx",
+      "line": 1,
+      "question": "Verify that SessionPage validates child code/QR and enforces isolation between children (Enfant A cannot access Enfant B sessions)"
+    }
+  ],
+  "open": [
+    {
+      "file": "frontend/src/components/Layout.tsx",
+      "line": 1051,
+      "claim": "Child navigation URLs contain hardcoded 'NEW_CODE' placeholder instead of dynamic child code, breaking child session creation",
+      "decides": "Whether the child code is dynamically resolved from context/URL at runtime",
+      "look": "frontend/src/components/Layout.tsx lines 1045-1065 and child page routing in u009"
+    }
+  ],
+  "notes": "Unit u008 covers frontend auth, children contexts, and layout components. Child authentication is intentionally code/QR-based per threat model (Enfant: Non-authentifié). ProtectedRoute childMode bypass is by design but creates trust boundary dependency on child pages (u009). No XSS, injection, or crypto issues found in this unit. Tokens stored in localStorage (standard SPA pattern); HttpOnly cookies would improve XSS resilience but require backend changes. 'NEW_CODE' placeholder in Layout.tsx appears to be a functional bug preventing child session creation."
+}

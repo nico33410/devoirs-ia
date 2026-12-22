@@ -28,8 +28,8 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    # Réinitialisation de mot de passe
-    reset_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
+    # Réinitialisation de mot de passe (hashé avec bcrypt)
+    reset_token_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
     reset_token_expires: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Préférences notification

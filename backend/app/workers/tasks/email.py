@@ -3,6 +3,7 @@
 
 from typing import Dict, Any
 from uuid import UUID
+import html
 
 from celery import shared_task
 import structlog
@@ -46,6 +47,14 @@ def send_alert_email(self, alert_id: str, parent_id: str) -> Dict[str, Any]:
             if alert.email_sent:
                 return {"status": "already_sent"}
 
+            # Échapper l'extrait pour éviter XSS dans l'email HTML
+            safe_excerpt = html.escape(alert.excerpt)
+            safe_child_name = html.escape(str(alert.child_id))
+            safe_parent_name = html.escape(parent.full_name or "Parent")
+            safe_category = html.escape(alert.category.value)
+            safe_level = html.escape(alert.level.value)
+            safe_method = html.escape(alert.detection_method)
+
             # Construire email
             subject = f"🚨 Alerte Devoirs IA - {alert.category.value.upper()} ({alert.level.value})"
 
@@ -56,21 +65,21 @@ def send_alert_email(self, alert_id: str, parent_id: str) -> Dict[str, Any]:
                     <h2 style="color: #991b1b; margin: 0;">⚠️ Alerte de sécurité détectée</h2>
                 </div>
 
-                <p>Bonjour <strong>{parent.full_name or "Parent"}</strong>,</p>
+                <p>Bonjour <strong>{safe_parent_name}</strong>,</p>
 
-                <p>Notre système de modération a détecté un contenu potentiellement sensible dans l'activité de <strong>{alert.child_id}</strong>.</p>
+                <p>Notre système de modération a détecté un contenu potentiellement sensible dans l'activité de <strong>{safe_child_name}</strong>.</p>
 
                 <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-                    <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Catégorie</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{alert.category.value}</td></tr>
-                    <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Niveau</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{alert.level.value.upper()}</td></tr>
+                    <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Catégorie</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{safe_category}</td></tr>
+                    <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Niveau</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{safe_level.upper()}</td></tr>
                     <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Confiance</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{alert.confidence_score:.0%}</td></tr>
                     <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Heure</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{alert.created_at.strftime('%d/%m/%Y %H:%M')}</td></tr>
-                    <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Méthode</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{alert.detection_method}</td></tr>
+                    <tr><td style="padding: 10px; border: 1px solid #e5e7eb; background: #f9fafb;"><strong>Méthode</strong></td><td style="padding: 10px; border: 1px solid #e5e7eb;">{safe_method}</td></tr>
                 </table>
 
                 <div style="background: #f3f4f6; border-radius: 8px; padding: 15px; margin: 20px 0;">
                     <p style="margin: 0;"><strong>Extrait détecté :</strong></p>
-                    <p style="font-family: monospace; white-space: pre-wrap; margin: 10px 0 0 0;">{alert.excerpt}</p>
+                    <p style="font-family: monospace; white-space: pre-wrap; margin: 10px 0 0 0;">{safe_excerpt}</p>
                 </div>
 
                 <p>
@@ -91,12 +100,12 @@ def send_alert_email(self, alert_id: str, parent_id: str) -> Dict[str, Any]:
             text_content = f"""
 Alerte Devoirs IA - {alert.category.value.upper()} ({alert.level.value})
 
-Bonjour {parent.full_name or "Parent"},
+Bonjour {safe_parent_name},
 
-Notre système a détecté un contenu sensible pour {alert.child_id} :
+Notre système a détecté un contenu sensible pour {safe_child_name} :
 
-Catégorie: {alert.category.value}
-Niveau: {alert.level.value}
+Catégorie: {safe_category}
+Niveau: {safe_level}
 Confiance: {alert.confidence_score:.0%}
 Heure: {alert.created_at.strftime('%d/%m/%Y %H:%M')}
 

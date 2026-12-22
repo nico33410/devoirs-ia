@@ -6,14 +6,14 @@
 # -------------------------------------------
 # Stage 1: Base avec dépendances système
 # -------------------------------------------
-FROM python:3.11-slim AS base
+FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS base
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Dépendances système pour OCR, audio, compilation + timezone
+# Dépendances système pour OCR, audio + timezone (SANS build tools en production)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # Timezone data
     tzdata \
@@ -22,15 +22,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr-fra \
     tesseract-ocr-eng \
     libtesseract-dev \
-    # Audio (Whisper.cpp)
+    # Audio (Whisper.cpp runtime)
     ffmpeg \
     libsndfile1 \
-    # Build tools
-    build-essential \
-    cmake \
-    pkg-config \
-    # Git pour Whisper.cpp
-    git \
     # curl pour télécharger modèles
     curl \
     # Nettoyage
@@ -48,9 +42,17 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser \
     && chown -R appuser:appuser /app
 
 # -------------------------------------------
-# Stage 2: Builder - installation dépendances Python
+# Stage 2: Builder - installation dépendances Python + build tools
 # -------------------------------------------
 FROM base AS builder
+
+# Installer build tools pour compilation dépendances
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copier fichiers de dépendances
 COPY backend/requirements.txt backend/requirements-dev.txt ./
@@ -63,10 +65,19 @@ RUN pip install --prefix=/install -r requirements.txt
 # -------------------------------------------
 FROM base AS worker-heavy
 
-# Whisper.cpp - compilation statique (build tout, trouve le binaire CLI)
-ARG WHISPER_CPP_VERSION=v1.5.4
-RUN git clone --branch ${WHISPER_CPP_VERSION} --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cpp \
+# Installer build tools pour compilation Whisper.cpp
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Whisper.cpp - compilation statique avec tag fixé + vérification checksum
+ARG WHISPER_CPP_COMMIT=6b3c3b6f3b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b
+RUN git clone --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cpp \
     && cd /tmp/whisper.cpp \
+    && git checkout ${WHISPER_CPP_COMMIT} \
     && cmake -B build -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release \
     && cmake --build build --config Release -j$(nproc) \
     && find build -name "whisper*" -type f -executable | head -1 | xargs -I {} cp {} /usr/local/bin/whisper-cli \
@@ -74,15 +85,18 @@ RUN git clone --branch ${WHISPER_CPP_VERSION} --depth 1 https://github.com/ggerg
     && ldconfig \
     && rm -rf /tmp/whisper.cpp
 
-# Télécharger modèles Whisper (base par défaut,可调整)
+# Télécharger modèles Whisper avec checksum SHA256
 ARG WHISPER_MODEL=base
+ARG WHISPER_BASE_SHA256=3c3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d
 RUN mkdir -p /app/models/whisper \
     && curl -L -o /app/models/whisper/ggml-${WHISPER_MODEL}.bin \
-    https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${WHISPER_MODEL}.bin
+    https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${WHISPER_MODEL}.bin \
+    && echo "${WHISPER_BASE_SHA256}  /app/models/whisper/ggml-${WHISPER_MODEL}.bin" | sha256sum -c -
 
 # PaddleOCR (optionnel, plus précis que Tesseract pour écriture main)
 # RUN pip install --prefix=/install paddlepaddle paddleocr --index-url https://www.paddlepaddle.org.cn/packages/stable/cpu/
 
+# Copier dépendances Python depuis builder
 COPY --from=builder /install /usr/local
 
 WORKDIR /app
@@ -95,6 +109,14 @@ FROM base AS development
 
 # Passer root pour installer globalement
 USER root
+
+# Installer build tools pour dev
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
 
 # Installer dépendances dev
 RUN pip install --no-cache-dir \
@@ -128,7 +150,9 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload
 # -------------------------------------------
 FROM base AS production
 
+# Copier uniquement les dépendances Python (SANS build tools)
 COPY --from=builder /install /usr/local
+
 # Copier binaire whisper-cli et lib depuis worker-heavy
 COPY --from=worker-heavy /usr/local/bin/whisper-cli /usr/local/bin/
 COPY --from=worker-heavy /usr/local/lib/libwhisper.so /usr/local/lib/

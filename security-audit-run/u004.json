@@ -1,0 +1,171 @@
+{
+  "findings": [
+    {
+      "title": "Reset token stored in plaintext",
+      "severity": "high",
+      "confidence": "high",
+      "category": "cryptography-and-secrets",
+      "cwe": "CWE-256",
+      "file": "backend/app/models/user.py",
+      "line": 32,
+      "attacker": "Attacker with database read access (SQL injection, backup theft, compromised admin)",
+      "path": "User.reset_token column (user.py:32) stores plaintext token -> password reset flow uses token directly",
+      "missing_control": "Reset token should be hashed (bcrypt/argon2) before storage, compared with constant-time verification",
+      "impact": "Database compromise allows immediate account takeover via password reset without knowing password",
+      "fix": "Hash reset_token with bcrypt before storing; verify with constant-time comparison; add token hash column, remove plaintext column",
+      "threat_model_refs": ["W-6", "W-3"]
+    },
+    {
+      "title": "Webhook URL field enables SSRF",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "resource-and-file-handling",
+      "cwe": "CWE-918",
+      "file": "backend/app/models/user.py",
+      "line": 38,
+      "attacker": "Authenticated parent (or attacker who compromises parent account)",
+      "path": "User.notification_webhook_url (user.py:38) accepts arbitrary URL -> alert service fetches this URL to send webhook",
+      "missing_control": "No validation of webhook URL against allowlist or blocklist of private/internal IPs (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16)",
+      "impact": "Attacker can make backend send HTTP requests to internal services (metadata APIs, database, Redis, cloud provider metadata), potentially exfiltrating data or triggering actions",
+      "fix": "Validate webhook URL on save: parse hostname, resolve DNS, reject private/reserved IPs; maintain allowlist of permitted domains; enforce HTTPS only",
+      "threat_model_refs": ["W-4"]
+    },
+    {
+      "title": "Moderation prompt injection via user-controlled text",
+      "severity": "high",
+      "confidence": "high",
+      "category": "injection",
+      "cwe": "CWE-74",
+      "file": "backend/app/services/nvidia_client.py",
+      "line": 1380,
+      "attacker": "Child (or attacker controlling child input) submitting crafted text to /interactions endpoints",
+      "path": "Child input text -> nvidia_client.moderate_content() -> user text concatenated into prompt at line 1380 -> LLM processes malicious prompt -> returns manipulated moderation result",
+      "missing_control": "User text not sanitized or delimited before insertion into moderation prompt; no structured output enforcement (e.g., JSON schema validation, function calling)",
+      "impact": "Attacker crafts input that instructs moderation LLM to always return 'flagged: false', bypassing content moderation entirely; risky content reaches child without parent alert",
+      "fix": "Use structured output (function calling / JSON schema) for moderation; never concatenate user text into prompt; pass user text as separate message with strict system instructions; validate JSON response against schema",
+      "threat_model_refs": ["W-5"],
+      "threat_model_conflict": "NW-1 accepts self-XSS but this is prompt injection affecting moderation for all users, not self-only"
+    },
+    {
+      "title": "Fail-open moderation on JSON parse error",
+      "severity": "high",
+      "confidence": "high",
+      "category": "cryptography-and-secrets",
+      "cwe": "CWE-755",
+      "file": "backend/app/services/nvidia_client.py",
+      "line": 1394,
+      "attacker": "Child submitting text that causes LLM to return invalid JSON (malformed, truncated, or adversarial output)",
+      "path": "moderate_content() calls chat_completion -> LLM returns non-JSON -> json.JSONDecodeError caught -> returns {'flagged': False, ...} at lines 1394-1400",
+      "missing_control": "Default on parse failure should be 'flagged: True' (fail-closed), not 'flagged: False'",
+      "impact": "Any moderation LLM failure (timeout, truncation, adversarial output, model error) silently allows content through without alert; attacker can craft inputs that reliably break JSON parsing",
+      "fix": "Change fallback to {'flagged': True, 'level': 'high', 'confidence': 1.0, 'explanation': 'Moderation parsing failed - defaulting to safe'}; alert on parsing failures for monitoring",
+      "threat_model_refs": ["W-5", "W-10"]
+    },
+    {
+      "title": "No length validation on excerpt field despite comment claiming max 500 chars",
+      "severity": "low",
+      "confidence": "high",
+      "category": "resource-and-file-handling",
+      "cwe": "CWE-770",
+      "file": "backend/app/models/alert.py",
+      "line": 85,
+      "attacker": "Child (via moderation pipeline) or attacker with write access to alerts table",
+      "path": "Alert.excerpt column (alert.py:85) defined as Text with no length constraint -> moderation service writes excerpt -> database stores arbitrarily large text",
+      "missing_control": "No CheckConstraint or application-level validation enforcing the documented 500-character limit",
+      "impact": "Unbounded text storage enables DoS via disk exhaustion; large excerpts may contain PII not intended for alert storage",
+      "fix": "Add CheckConstraint: `CheckConstraint('char_length(excerpt) <= 500', name='ck_alert_excerpt_length')`; validate in moderation service before insert",
+      "tracked": "Comment at alert.py:85 states 'max 500 chars' but not enforced"
+    },
+    {
+      "title": "Age field accepts negative or implausible values",
+      "severity": "low",
+      "confidence": "high",
+      "category": "business-logic",
+      "cwe": "CWE-1284",
+      "file": "backend/app/models/child.py",
+      "line": 48,
+      "attacker": "Parent (or attacker with parent account) creating/updating child profile via API",
+      "path": "Child.age column (child.py:48) defined as Integer with no constraints -> API accepts any integer -> stored in database",
+      "missing_control": "No CheckConstraint for age range (e.g., 0-18 for children 6-15 per system design)",
+      "impact": "Data integrity violation; negative age could break pedagogical logic assuming positive age; extremely large values may cause integer overflow in downstream calculations",
+      "fix": "Add CheckConstraint: `CheckConstraint('age IS NULL OR (age >= 0 AND age <= 18)', name='ck_child_age_range')`; validate in API schema"
+    },
+    {
+      "title": "No size limits on interaction text fields enabling DoS",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "resource-and-file-handling",
+      "cwe": "CWE-770",
+      "file": "backend/app/models/interaction.py",
+      "line": 53,
+      "attacker": "Child (or attacker controlling child input) sending very large text payloads to /interactions endpoints",
+      "path": "Interaction.input_text (interaction.py:53), output_text (line 55), input_ref (line 54) defined as Text/String(500) with no length enforcement -> large payloads stored in database",
+      "missing_control": "No CheckConstraint or application-level size limits on text fields; max 500 chars only on input_ref",
+      "impact": "Database disk exhaustion via large interaction payloads; memory exhaustion when loading interactions for session history; potential OOM in LLM context if history unbounded",
+      "fix": "Add CheckConstraints for reasonable limits (e.g., input_text <= 10000, output_text <= 50000); enforce in API validation; implement conversation history truncation in pedagogical_agent (already uses MAX_CONVERSATION_HISTORY but no char limit)"
+    },
+    {
+      "title": "Global singleton NVIDIA client not async-safe",
+      "severity": "low",
+      "confidence": "medium",
+      "category": "chained-vulnerabilities",
+      "cwe": "CWE-567",
+      "file": "backend/app/services/nvidia_client.py",
+      "line": 13,
+      "attacker": "Concurrent requests to backend causing race condition on global _nvidia_client initialization",
+      "path": "Module-level _nvidia_client (line 13) -> get_nvidia_client() (line 16) -> lazy initialization without lock -> concurrent calls may create multiple clients or share partially initialized client",
+      "missing_control": "No async lock for singleton initialization; global mutable state in async context",
+      "impact": "Potential connection pool corruption, authentication errors, or inconsistent client configuration under high concurrency",
+      "fix": "Use asyncio.Lock for initialization or instantiate client at startup in main.py lifespan; remove global singleton pattern"
+    }
+  ],
+  "leads": [
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify that child_id ownership is enforced on all interaction endpoints to prevent W-2 (Child data leak: Enfant A sees Enfant B data)"
+    },
+    {
+      "file": "backend/app/api/v1/children.py",
+      "line": 1,
+      "question": "Verify that parent can only CRUD their own children (parent_id matches JWT user_id) to prevent W-2"
+    },
+    {
+      "file": "backend/app/api/v1/sessions.py",
+      "line": 1,
+      "question": "Verify session endpoints enforce child ownership and parent authorization to prevent W-2"
+    },
+    {
+      "file": "backend/app/api/v1/alerts.py",
+      "line": 1,
+      "question": "Verify alert endpoints enforce parent ownership of child to prevent W-2"
+    },
+    {
+      "file": "backend/app/workers/tasks/moderation.py",
+      "line": 1,
+      "question": "Check moderation task validates excerpt length before storing in Alert.excerpt; verify fail-closed behavior on moderation errors"
+    },
+    {
+      "file": "backend/app/config.py",
+      "line": 1,
+      "question": "Verify NVIDIA_API_KEY, JWT_SECRET, DATABASE_URL are loaded from env only (not hardcoded); check for debug flags that might leak secrets in logs (W-10)"
+    }
+  ],
+  "open": [
+    {
+      "file": "backend/app/services/pedagogical_agent.py",
+      "line": 1542,
+      "claim": "Conversation history truncation by turn count (MAX_CONVERSATION_HISTORY) may not bound token usage if individual messages are very large",
+      "decides": "Whether settings.MAX_CONVERSATION_HISTORY and per-message size limits exist and are enforced in API validation",
+      "look": "backend/app/config.py for MAX_CONVERSATION_HISTORY value; backend/app/api/v1/interactions.py for request body size limits"
+    },
+    {
+      "file": "backend/app/services/nvidia_client.py",
+      "line": 1380,
+      "claim": "Moderation system prompt may be overridden if user text contains prompt injection that convinces LLM to ignore instructions",
+      "decides": "Whether NVIDIA NIM model supports structured output / function calling to enforce JSON schema without relying on prompt compliance",
+      "look": "NVIDIA NIM model documentation for supported features; backend/app/config.py for NVIDIA_MODEL value"
+    }
+  ],
+  "notes": "Unit u004 covers data models, prompts, and core AI services. Primary risks: W-2 (child data isolation) depends on API layer enforcement (outside this unit); W-5 (moderation bypass) has two confirmed findings in nvidia_client.py (prompt injection, fail-open); W-6 (reset token) confirmed in user.py; W-4 (SSRF) via webhook_url in user.py. No findings for W-1, W-3, W-7, W-8, W-9 in this unit (auth, JWT, bootstrap, rate limit, deps are in other units)."
+}

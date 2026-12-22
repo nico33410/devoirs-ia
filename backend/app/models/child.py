@@ -1,6 +1,7 @@
 # Devoirs IA - Modèle Child (Enfant)
 
 import uuid
+import secrets
 from datetime import datetime
 from typing import Optional, List
 
@@ -53,6 +54,15 @@ class Child(Base):
     avatar: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # Emoji ou code
     language: Mapped[str] = mapped_column(String(10), default="fr")
 
+    # Code d'accès unique pour l'enfant (QR/URL) - généré automatiquement
+    child_code: Mapped[str] = mapped_column(
+        String(32),
+        unique=True,
+        nullable=False,
+        default=lambda: secrets.token_urlsafe(16),
+        index=True,
+    )
+
     # Préférences pédagogiques
     preferred_subjects: Mapped[List[str]] = mapped_column(JSON, default=list)
     difficulty_preference: Mapped[str] = mapped_column(String(20), default="adaptive")  # easy|medium|hard|adaptive
@@ -65,7 +75,11 @@ class Child(Base):
     last_active_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Relations
-    parent: Mapped["User"] = relationship("User", back_populates="children", lazy="selectin")
+    parent: Mapped["User"] = relationship(
+        "User",
+        back_populates="children",
+        lazy="selectin",
+    )
     sessions: Mapped[list["Session"]] = relationship(
         "Session",
         back_populates="child",

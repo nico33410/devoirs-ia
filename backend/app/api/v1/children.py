@@ -55,6 +55,7 @@ class ChildResponse(BaseModel):
     enable_tts: bool
     created_at: datetime
     last_active_at: datetime | None
+    child_code: str
 
     class Config:
         from_attributes = True

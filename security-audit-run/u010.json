@@ -1,0 +1,53 @@
+{
+  "findings": [
+    {
+      "title": "Default API base URL uses HTTP in production",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "cleartext-transmission",
+      "cwe": "CWE-319",
+      "file": "frontend/src/services/api.ts",
+      "line": 18,
+      "attacker": "Network attacker on path between client and server",
+      "input": "Missing VITE_API_BASE_URL environment variable in production deployment",
+      "path": "api.ts:18 (API_BASE_URL default) -> api.ts:101-107 (axios.create with baseURL) -> all API calls sending JWT tokens and children's data",
+      "missing_control": "No validation that production builds use HTTPS; no build-time or runtime assertion preventing HTTP in production",
+      "impact": "Authentication tokens (JWT access/refresh) and children's personal data (PII, sessions, interactions) transmitted in cleartext, enabling credential theft and child data exposure (RGPD/COPPA violation)",
+      "fix": "Add a runtime check in production mode that throws if API_BASE_URL does not start with 'https://', or use a build-time environment validation script",
+      "threat_model_refs": ["W-1", "W-3"],
+      "threat_model_conflict": "Threat model assumes TLS termination at nginx (port 443) but does not address frontend configuration drift; unsafe default contradicts W-1 (auth bypass) and W-3 (JWT forgery via stolen tokens)"
+    }
+  ],
+  "leads": [
+    {
+      "file": "frontend/src/hooks/useAuthStorage.ts",
+      "line": 1,
+      "question": "Verify tokens are stored securely (not in localStorage vulnerable to XSS); check if httpOnly cookies or secure storage is used per W-3 (JWT forgery)"
+    },
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 1,
+      "question": "Verify JWT validation prevents algorithm confusion (HS256 vs RS256), enforces expiry, uses strong secret, and rotates keys per W-3"
+    },
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify file upload validation (type, size, path traversal, XXE via SVG) per W-4 (file upload HIGH)"
+    },
+    {
+      "file": "backend/app/api/v1/children.py",
+      "line": 1,
+      "question": "Verify all children endpoints enforce parent ownership (parent_id match) to prevent cross-child data access per W-2 (child data leak CRITICAL)"
+    }
+  ],
+  "open": [
+    {
+      "file": "frontend/src/services/api.ts",
+      "line": 18,
+      "claim": "Production deployment uses HTTP for API calls, exposing JWT tokens and children's data",
+      "decides": "Whether VITE_API_BASE_URL is correctly set to an HTTPS URL in production deployment configuration",
+      "look": "Deployment configuration: docker-compose.yml, docker-compose.gpu.yml, CI/CD pipelines, VPS environment variables, nginx reverse proxy config"
+    }
+  ],
+  "notes": "The extractErrorMessage function (api.ts:156-183) correctly avoids leaking internal error structures or secrets in error messages, aligning with W-10 (secrets in logs). Password strength validation (passwordStrength.ts) is client-side only; backend must enforce equivalent rules. Token refresh flow correctly uses raw axios.post to avoid sending Authorization header with refresh token. No findings in types/index.ts (declarations only)."
+}

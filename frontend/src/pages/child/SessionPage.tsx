@@ -5,7 +5,13 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { interactionsApi, sessionsApi } from '../../services/api'
 import { Interaction, Session } from '../../types'
-import { Send, Mic, Camera, X, RotateCcw } from 'lucide-react'
+import { Send, Mic, Camera, X, RotateCcw, MessageSquare } from 'lucide-react'
+
+// Constantes pour validation fichiers
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10 MB
+const MAX_AUDIO_SIZE = 25 * 1024 * 1024 // 25 MB
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const ALLOWED_AUDIO_TYPES = ['audio/wav', 'audio/mpeg', 'audio/ogg', 'audio/webm']
 
 export function ChildSessionPage() {
   const { childCode, sessionId } = useParams<{ childCode: string; sessionId: string }>()
@@ -20,6 +26,8 @@ export function ChildSessionPage() {
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null)
   const [showImagePreview, setShowImagePreview] = useState<string | null>(null)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const [audioError, setAudioError] = useState<string | null>(null)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
@@ -50,6 +58,59 @@ export function ChildSessionPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [interactions])
 
+  // Validate image file
+  const validateImageFile = (file: File): string | null => {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      return 'Format d\'image non supporté. Utilisez JPEG, PNG ou WebP.'
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      return `L'image est trop volumineuse (max ${MAX_IMAGE_SIZE / (1024 * 1024)} MB).`
+    }
+    return null
+  }
+
+  // Validate audio file
+  const validateAudioFile = (file: File): string | null => {
+    if (!ALLOWED_AUDIO_TYPES.includes(file.type)) {
+      return 'Format audio non supporté. Utilisez WAV, MP3, OGG ou WebM.'
+    }
+    if (file.size > MAX_AUDIO_SIZE) {
+      return `Le fichier audio est trop volumineux (max ${MAX_AUDIO_SIZE / (1024 * 1024)} MB).`
+    }
+    return null
+  }
+
+  // Handle image file selection
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const error = validateImageFile(file)
+      if (error) {
+        setImageError(error)
+        setSelectedImage(null)
+        setShowImagePreview(null)
+      } else {
+        setImageError(null)
+        setSelectedImage(file)
+        setShowImagePreview(URL.createObjectURL(file))
+      }
+    }
+  }
+
+  // Handle audio file selection
+  const handleAudioSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const error = validateAudioFile(file)
+      if (error) {
+        setAudioError(error)
+      } else {
+        setAudioError(null)
+        sendAudio(file)
+      }
+    }
+  }
+
   // Send text message
   const handleSendMessage = async () => {
     if (!message.trim() || !sessionId || sending) return
@@ -59,19 +120,28 @@ export function ChildSessionPage() {
     setSending(true)
 
     try {
-      const response = await interactionsApi.text({
-        session_id: sessionId,
-        message: userMessage,
-      })
+      let response
+      if (selectedImage) {
+        // Send image
+        response = await interactionsApi.image(sessionId, selectedImage)
+        setSelectedImage(null)
+        setShowImagePreview(null)
+      } else {
+        // Send text
+        response = await interactionsApi.text({
+          session_id: sessionId,
+          message: userMessage,
+        })
+      }
 
       // Add user message immediately
       setInteractions(prev => [...prev, {
         id: 'temp-' + Date.now(),
         session_id: sessionId,
-        type: 'text',
+        type: selectedImage ? 'image' : 'text',
         source: 'child',
-        input_text: userMessage,
-        input_ref: null,
+        input_text: message.trim(),
+        input_ref: selectedImage ? showImagePreview : null,
         output_text: null,
         pedagogical_action: null,
         is_correct: null,
@@ -123,6 +193,27 @@ export function ChildSessionPage() {
   }
 
   // Handle audio upload
+  const sendAudio = async (file: File) => {
+    if (!sessionId || sending) return
+    
+    const error = validateAudioFile(file)
+    if (error) {
+      setAudioError(error)
+      return
+    }
+    
+    setAudioError(null)
+    setSending(true)
+
+    try {
+      const response = await interactionsApi.audio(sessionId, file)
+      console.log('Audio response:', response.data)
+    } catch (error) {
+      console.error('Failed to send audio:', error)
+    } finally {
+      setSending(false)
+    }
+  }
 
   // Handle audio recording
   const startRecording = async () => {
@@ -150,20 +241,6 @@ export function ChildSessionPage() {
   const stopRecording = () => {
     mediaRecorder?.stop()
     setRecording(false)
-  }
-
-  const sendAudio = async (file: File) => {
-    if (!sessionId || sending) return
-    setSending(true)
-
-    try {
-      const response = await interactionsApi.audio(sessionId, file)
-      console.log('Audio response:', response.data)
-    } catch (error) {
-      console.error('Failed to send audio:', error)
-    } finally {
-      setSending(false)
-    }
   }
 
   // Handle key press
@@ -268,8 +345,8 @@ export function ChildSessionPage() {
           <div className="bg-white rounded-2xl border border-gray-200 p-3 shadow-lg">
             {/* Input tabs */}
             <div className="flex gap-1 mb-3">
-              <InputTab label="Texte" icon={MessageSquare} active={!selectedImage && !recording} onClick={() => { setSelectedImage(null); setRecording(false) }} />
-              <InputTab label="Photo" icon={Camera} active={!!selectedImage} onClick={() => { setRecording(false); }} />
+              <InputTab label="Texte" icon={MessageSquare} active={!selectedImage && !recording} onClick={() => { setSelectedImage(null); setRecording(false); setImageError(null) }} />
+              <InputTab label="Photo" icon={Camera} active={!!selectedImage} onClick={() => { setRecording(false); setImageError(null) }} />
               <InputTab label="Audio" icon={Mic} active={recording} onClick={recording ? stopRecording : startRecording} />
             </div>
 
@@ -277,9 +354,23 @@ export function ChildSessionPage() {
             {selectedImage && showImagePreview && (
               <div className="relative mb-3 rounded-xl overflow-hidden">
                 <img src={showImagePreview} alt="Preview" className="w-full h-48 object-cover" />
-                <button onClick={() => { setSelectedImage(null); setShowImagePreview(null) }} className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center">
+                <button onClick={() => { setSelectedImage(null); setShowImagePreview(null); setImageError(null) }} className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center">
                   <X className="w-4 h-4" />
                 </button>
+              </div>
+            )}
+
+            {/* Image error */}
+            {imageError && (
+              <div className="mb-3 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                {imageError}
+              </div>
+            )}
+
+            {/* Audio error */}
+            {audioError && (
+              <div className="mb-3 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                {audioError}
               </div>
             )}
 
@@ -330,17 +421,8 @@ export function ChildSessionPage() {
             )}
 
             {/* File inputs */}
-            <input type="file" accept="image/*" capture="environment" onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) {
-                setSelectedImage(file)
-                setShowImagePreview(URL.createObjectURL(file))
-              }
-            }} className="hidden" id="image-input" />
-            <input type="file" accept="audio/*" onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) sendAudio(file)
-            }} className="hidden" id="audio-input" />
+            <input type="file" accept="image/*" capture="environment" onChange={handleImageSelect} className="hidden" id="image-input" />
+            <input type="file" accept="audio/*" onChange={handleAudioSelect} className="hidden" id="audio-input" />
           </div>
         </div>
       )}
@@ -441,5 +523,3 @@ function InputTab({ label, icon: Icon, active, onClick }: { label: string; icon:
     </button>
   )
 }
-
-import { MessageSquare } from 'lucide-react'

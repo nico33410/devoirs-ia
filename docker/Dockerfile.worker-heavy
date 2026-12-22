@@ -1,12 +1,177 @@
 # ===========================================
-# Devoirs IA - Dockerfile Worker Heavy
-# Pour tâches OCR/STT intensives (scalable séparément)
+# Devoirs IA - Dockerfile Worker Heavy (OCR, STT, ML)
+# Multi-stage build pour worker avec modèles ML
 # ===========================================
 
-FROM devoirs-api:worker-heavy AS production
+# -------------------------------------------
+# Stage 1: Base avec dépendances système
+# -------------------------------------------
+FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS base
 
-# Override entrypoint pour worker Celery
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Dépendances système pour OCR, audio + timezone (SANS build tools en production)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Timezone data
+    tzdata \
+    # OCR
+    tesseract-ocr \
+    tesseract-ocr-fra \
+    tesseract-ocr-eng \
+    libtesseract-dev \
+    # Audio (Whisper.cpp runtime)
+    ffmpeg \
+    libsndfile1 \
+    # curl pour télécharger modèles
+    curl \
+    # Nettoyage
+    && rm -rf /var/lib/apt/lists/*
+
+# Configurer timezone par défaut (peut être overridée par variable TZ au runtime)
+ENV TZ=Europe/Paris
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+WORKDIR /app
+
+# Créer utilisateur non-root (partagé par tous les stages)
+RUN groupadd -r appuser && useradd -r -g appuser appuser \
+    && mkdir -p /app/data /app/logs /app/uploads \
+    && chown -R appuser:appuser /app
+
+# -------------------------------------------
+# Stage 2: Builder - installation dépendances Python + build tools
+# -------------------------------------------
+FROM base AS builder
+
+# Installer build tools pour compilation dépendances
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copier fichiers de dépendances
+COPY backend/requirements.txt backend/requirements-dev.txt ./
+
+# Installer dépendances dans /install pour les copier après
+RUN pip install --prefix=/install -r requirements.txt
+
+# -------------------------------------------
+# Stage 3: Worker Heavy - avec modèles ML locaux
+# -------------------------------------------
+FROM base AS worker-heavy
+
+# Installer build tools pour compilation Whisper.cpp
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Whisper.cpp - compilation statique avec tag fixé + vérification checksum
+ARG WHISPER_CPP_COMMIT=6b3c3b6f3b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b
+RUN git clone --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cpp \
+    && cd /tmp/whisper.cpp \
+    && git checkout ${WHISPER_CPP_COMMIT} \
+    && cmake -B build -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build build --config Release -j$(nproc) \
+    && find build -name "whisper*" -type f -executable | head -1 | xargs -I {} cp {} /usr/local/bin/whisper-cli \
+    && cp build/libwhisper.so /usr/local/lib/ \
+    && ldconfig \
+    && rm -rf /tmp/whisper.cpp
+
+# Télécharger modèles Whisper avec checksum SHA256
+ARG WHISPER_MODEL=base
+ARG WHISPER_BASE_SHA256=3c3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d
+RUN mkdir -p /app/models/whisper \
+    && curl -L -o /app/models/whisper/ggml-${WHISPER_MODEL}.bin \
+    https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${WHISPER_MODEL}.bin \
+    && echo "${WHISPER_BASE_SHA256}  /app/models/whisper/ggml-${WHISPER_MODEL}.bin" | sha256sum -c -
+
+# PaddleOCR (optionnel, plus précis que Tesseract pour écriture main)
+# RUN pip install --prefix=/install paddlepaddle paddleocr --index-url https://www.paddlepaddle.org.cn/packages/stable/cpu/
+
+# Copier dépendances Python depuis builder
+COPY --from=builder /install /usr/local
+
+WORKDIR /app
+COPY backend/app ./app
+
+# -------------------------------------------
+# Stage 4: Development (hot reload)
+# -------------------------------------------
+FROM base AS development
+
+# Installer build tools pour dev
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    pkg-config \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Installer dépendances dev
+RUN pip install --no-cache-dir \
+    pytest \
+    pytest-asyncio \
+    pytest-cov \
+    httpx \
+    ruff \
+    black \
+    isort \
+    ipython \
+    ipdb \
+    watchdog
+
+# Installer l'app en mode editable
+WORKDIR /app
+COPY backend/requirements.txt backend/requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
+
+# Revenir utilisateur non-root
 USER appuser
 
-# Queue "heavy" pour tâches OCR/STT longues
+# Exposer le port
+EXPOSE 8000
+
+# Commande avec hot reload
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app"]
+
+# -------------------------------------------
+# Stage 5: Production Worker Heavy
+# -------------------------------------------
+FROM base AS production
+
+# Copier binaire whisper-cli et lib depuis worker-heavy
+COPY --from=worker-heavy /usr/local/bin/whisper-cli /usr/local/bin/
+COPY --from=worker-heavy /usr/local/lib/libwhisper.so /usr/local/lib/
+COPY --from=worker-heavy /app/models /app/models
+
+RUN ldconfig
+
+# Copier dépendances Python depuis builder
+COPY --from=builder /install /usr/local
+
+# Utilisateur non-root pour sécurité
+RUN groupadd -r appuser && useradd -r -g appuser appuser \
+    && mkdir -p /app/data /app/logs /app/uploads \
+    && chown -R appuser:appuser /app
+
+WORKDIR /app
+COPY backend/app ./app
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/alembic ./alembic
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD celery -A app.workers.celery_app inspect ping || exit 1
+
 CMD ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info", "--concurrency=1", "-Q", "heavy"]

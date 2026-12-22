@@ -118,7 +118,7 @@ class ResetPasswordRequest(BaseModel):
         return v
 
 
-# Utilities
+# Password hashing
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
@@ -127,16 +127,31 @@ def get_password_hash(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
+def hash_reset_token(token: str) -> str:
+    """Hache le token de réinitialisation avec bcrypt"""
+    return bcrypt.hashpw(token.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def verify_reset_token(token: str, token_hash: str) -> bool:
+    """Vérifie un token contre son hash bcrypt"""
+    return bcrypt.checkpw(token.encode("utf-8"), token_hash.encode("utf-8"))
+
+
+# OAuth2 scheme
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+
+# Utilities
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update({"exp": expire, "type": "access"})
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode.update({"exp": expire, "type": "refresh"})
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
@@ -226,7 +241,7 @@ async def login(login_data: LoginRequest, db: Annotated[AsyncSession, Depends(ge
             )
 
         # Mettre à jour last_login
-        user.last_login_at = datetime.utcnow()
+        user.last_login_at = datetime.now(timezone.utc)
         await db.commit()
 
         # Générer tokens
@@ -313,7 +328,8 @@ async def forgot_password(
     token = secrets.token_urlsafe(32)
     expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
 
-    user.reset_token = token
+    # Stocker le hash du token (pas le token en clair)
+    user.reset_token_hash = hash_reset_token(token)
     user.reset_token_expires = expires_at
     await db.commit()
 
@@ -329,8 +345,19 @@ async def reset_password(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Réinitialise le mot de passe avec un token valide."""
-    result = await db.execute(select(User).where(User.reset_token == request.token))
+    result = await db.execute(select(User).where(User.reset_token_hash.is_not(None)))
     user = result.scalar_one_or_none()
+    
+    # Chercher l'utilisateur par token (on doit vérifier tous les tokens hashés)
+    # Note: En production, on pourrait optimiser avec un index ou une table dédiée
+    all_users = await db.execute(select(User).where(User.reset_token_hash.is_not(None)))
+    users = all_users.scalars().all()
+    
+    user = None
+    for u in users:
+        if u.reset_token_hash and verify_reset_token(request.token, u.reset_token_hash):
+            user = u
+            break
 
     if not user or user.reset_token_expires is None:
         raise HTTPException(
@@ -346,7 +373,7 @@ async def reset_password(
 
     # Mettre à jour le mot de passe et supprimer le token
     user.password_hash = get_password_hash(request.new_password)
-    user.reset_token = None
+    user.reset_token_hash = None
     user.reset_token_expires = None
     await db.commit()
 

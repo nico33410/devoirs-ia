@@ -1,0 +1,172 @@
+{
+  "findings": [
+    {
+      "file": "frontend/src/pages/child/HomePage.tsx",
+      "line": 14,
+      "cwe": "CWE-639",
+      "severity": "high",
+      "confidence": "medium",
+      "description": "ChildHomePage uses childCode from URL params directly in API calls (sessionsApi.list, sessionsApi.create) without any client-side validation that the authenticated parent owns this child. The backend must enforce authorization, but the frontend provides no guard or feedback if access is denied.",
+      "path": "URL param childCode -> useParams (line 14) -> sessionsApi.list/create (lines 29-36, 45-53) -> backend",
+      "missing_control": "Client-side verification that childCode belongs to current parent's children (via ChildrenContext) before making API calls",
+      "impact": "If backend authorization is missing or bypassed, a parent could access another parent's child data by manipulating the childCode in the URL",
+      "fix": "Add a check in loadRecentSessions and handleCreateSession that verifies childCode exists in the children list from ChildrenContext before calling the API",
+      "threat_model_refs": ["W-2"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/child/SessionPage.tsx",
+      "line": 11,
+      "cwe": "CWE-639",
+      "severity": "high",
+      "confidence": "medium",
+      "description": "ChildSessionPage loads session by sessionId only (line 1947-1948) and does not verify that the session belongs to the childCode from the URL. An attacker who knows or guesses a sessionId could access another child's session data.",
+      "path": "URL params childCode, sessionId -> useParams (line 11) -> sessionsApi.get(sessionId) (line 1947) -> interactionsApi.list(sessionId) (line 1949)",
+      "missing_control": "Validation that the loaded session's child_id matches the childCode from URL params before rendering session data",
+      "impact": "Cross-child session data access if backend does not validate session ownership",
+      "fix": "After loading session, verify session.child_id === childCode; if not, show error and redirect",
+      "threat_model_refs": ["W-2"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/child/SessionPage.tsx",
+      "line": 2189,
+      "cwe": "CWE-434",
+      "severity": "medium",
+      "confidence": "high",
+      "description": "File upload handling for images and audio has no client-side validation of file type, size, or content. Images use URL.createObjectURL() without type checking; audio recording creates webm blobs without size limits. Relies entirely on backend validation.",
+      "path": "File input onChange (lines 2245-2255) -> setSelectedImage/setShowImagePreview (lines 2248-2249) -> handleSendMessage -> interactionsApi.audio/image",
+      "missing_control": "Client-side file type allowlist (image/*, audio/*), maximum file size check, and malicious content scanning (e.g., SVG with scripts, oversized files)",
+      "impact": "Potential upload of malicious files (SVG with scripts, large files causing DoS, wrong MIME types) if backend validation is insufficient",
+      "fix": "Add file validation before setSelectedImage: check file.type against allowlist, file.size against limit (e.g., 10MB), reject invalid files with user feedback",
+      "threat_model_refs": ["W-4"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/auth/ForgotPasswordPage.tsx",
+      "line": 73,
+      "cwe": "CWE-200",
+      "severity": "low",
+      "confidence": "medium",
+      "description": "Error handling extracts and displays detailed error messages from the backend response (lines 82-92). If the backend returns different messages for 'email not found' vs 'email sent', this enables email enumeration.",
+      "path": "Form submit -> fetch /api/v1/auth/forgot-password (line 73) -> response.json() (line 80) -> errorData.detail processing (lines 83-91) -> setError",
+      "missing_control": "Generic error message regardless of whether email exists in system; backend should return same response for all emails",
+      "impact": "Attacker can enumerate registered parent email addresses",
+      "fix": "Display generic 'If the email exists, a reset link has been sent' message regardless of backend response; ensure backend returns identical responses",
+      "threat_model_refs": ["W-1"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/auth/ResetPasswordPage.tsx",
+      "line": 26,
+      "cwe": "CWE-640",
+      "severity": "medium",
+      "confidence": "low",
+      "description": "Reset token from URL search params is used directly in API call (line 1495) with no client-side validation of token format, expiration, or one-time use. Relies entirely on backend for token security.",
+      "path": "URL search param 'token' -> useSearchParams (line 19) -> token variable (line 26) -> fetch /api/v1/auth/reset-password with token (line 1495)",
+      "missing_control": "Client-side token format validation (e.g., UUID format), expiration check (if token contains timestamp), and prevention of token reuse in UI",
+      "impact": "If backend token validation is weak (predictable, reusable, no expiry), attacker could reset passwords",
+      "fix": "Add basic token format validation client-side; primary fix must be in backend (crypto-random tokens, short expiry, one-time use)",
+      "threat_model_refs": ["W-6"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/auth/LoginPage.tsx",
+      "line": 32,
+      "cwe": "CWE-601",
+      "severity": "low",
+      "confidence": "low",
+      "description": "The 'from' redirect target comes from location.state (set by ProtectedRoute) and is used directly in navigate() (lines 50-55). While location.state is not directly user-controllable via URL, if ProtectedRoute can be bypassed or manipulated, an open redirect could occur.",
+      "path": "location.state.from.pathname (line 32) -> navigate(from, {replace: true}) (line 51)",
+      "missing_control": "Validation that 'from' path is an allowed internal route (allowlist) before redirect",
+      "impact": "Potential open redirect to external malicious site if location.state is compromised",
+      "fix": "Validate 'from' against allowlist of internal paths (e.g., /dashboard, /children, /settings) before navigating",
+      "threat_model_refs": ["W-1"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/auth/FirstLoginPage.tsx",
+      "line": 13,
+      "cwe": "CWE-521",
+      "severity": "low",
+      "confidence": "high",
+      "description": "Password strength requirements enforced only client-side (zod schema min 12 chars, lines 13-15). No server-side policy enforcement visible in this unit. Weak passwords could be accepted if backend validation is missing.",
+      "path": "zod schema (lines 13-15) -> useForm resolver -> onSubmit -> authApi.changePassword",
+      "missing_control": "Server-side password policy enforcement (length, complexity, breach check via HIBP)",
+      "impact": "Weak admin passwords if backend does not enforce same policy",
+      "fix": "Ensure backend validates password strength identically; this is a backend concern but frontend should not be the only enforcement",
+      "threat_model_refs": ["W-1", "W-3"],
+      "tracked": ""
+    },
+    {
+      "file": "frontend/src/pages/parent/SettingsPage.tsx",
+      "line": 54,
+      "cwe": "CWE-358",
+      "severity": "low",
+      "confidence": "high",
+      "description": "Notification preference checkboxes (security alerts, daily summary) have no onChange handlers and do not persist to backend. The UI suggests functionality that doesn't exist, potentially leaving parents unaware that alerts are not configured.",
+      "path": "Checkbox inputs (lines 54-56, 66-68) -> no onChange -> no API call",
+      "missing_control": "onChange handlers that call API to update notification preferences; backend endpoint to store preferences",
+      "impact": "Parents may believe alerts are enabled when they are not, missing security notifications",
+      "fix": "Add onChange handlers to call settings API; implement backend endpoint for notification preferences",
+      "threat_model_refs": [],
+      "tracked": "UI placeholder - no backend sync"
+    }
+  ],
+  "leads": [
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 1,
+      "question": "Verify that /auth/forgot-password returns identical response regardless of email existence to prevent enumeration; verify reset token is crypto-random, single-use, short expiry"
+    },
+    {
+      "file": "backend/app/api/v1/sessions.py",
+      "line": 1,
+      "question": "Verify that sessionsApi.get and interactionsApi.list validate session ownership (session.child_id matches authenticated parent's child) before returning data"
+    },
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify file upload validation: allowed MIME types, max file size, malware scanning, SVG script rejection"
+    },
+    {
+      "file": "frontend/src/contexts/AuthContext.tsx",
+      "line": 1,
+      "question": "Verify login() and registerUser() implement proper JWT storage (httpOnly cookies or secure storage) and token refresh handling"
+    },
+    {
+      "file": "frontend/src/contexts/ChildrenContext.tsx",
+      "line": 1,
+      "question": "Verify that createChild, deleteChild, updateChild validate parent ownership server-side"
+    },
+    {
+      "file": "frontend/src/services/api.ts",
+      "line": 1,
+      "question": "Verify all API calls include proper error handling, request/response validation, and authentication headers"
+    }
+  ],
+  "open": [
+    {
+      "file": "frontend/src/pages/child/HomePage.tsx",
+      "line": 29,
+      "claim": "Child data leak via childCode manipulation if backend authorization missing",
+      "decides": "Whether backend sessionsApi.list and sessionsApi.create validate that childCode belongs to authenticated parent",
+      "look": "backend/app/api/v1/sessions.py - list and create endpoints"
+    },
+    {
+      "file": "frontend/src/pages/child/SessionPage.tsx",
+      "line": 1947,
+      "claim": "Cross-child session access if backend doesn't validate session ownership",
+      "decides": "Whether backend sessionsApi.get validates session.child_id matches authenticated parent's children",
+      "look": "backend/app/api/v1/sessions.py - get endpoint"
+    },
+    {
+      "file": "frontend/src/pages/auth/ResetPasswordPage.tsx",
+      "line": 1495,
+      "claim": "Password reset token reuse or prediction if backend token generation weak",
+      "decides": "Whether backend generates crypto-random, single-use, short-expiry reset tokens",
+      "look": "backend/app/api/v1/auth.py - reset-password endpoint and token generation"
+    }
+  ],
+  "notes": "Self-XSS in child session messages (SessionPage MessageBubble renders interaction.input_text/output_text directly) is accepted per threat model NW-1. Rate limiting (W-8) is primarily a backend concern; no client-side evidence found but not a frontend defect. JWT security (W-3) depends on backend implementation in auth.py and middleware. Admin bootstrap (W-7) is in backend/bootstrap.py. Dependency vulnerabilities (W-9) require pip-audit/npm audit on full project. Secrets in logs (W-10) requires checking backend logging middleware."
+}

@@ -6,7 +6,7 @@
 # -------------------------------------------
 # Stage 1: Build
 # -------------------------------------------
-FROM node:20-alpine AS builder
+FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
 
 # Installer tzdata pour timezone
 RUN apk add --no-cache tzdata
@@ -26,7 +26,7 @@ RUN npm run build
 # -------------------------------------------
 # Stage 2: Development (Vite dev server)
 # -------------------------------------------
-FROM node:20-alpine AS development
+FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS development
 
 # Installer tzdata pour timezone
 RUN apk add --no-cache tzdata
@@ -48,7 +48,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 # -------------------------------------------
 # Stage 3: Production - Nginx
 # -------------------------------------------
-FROM nginx:alpine AS production
+FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS production
 
 # Installer tzdata pour timezone
 RUN apk add --no-cache tzdata

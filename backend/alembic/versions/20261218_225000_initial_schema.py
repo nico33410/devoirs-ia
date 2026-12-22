@@ -1,7 +1,7 @@
 """Initial schema for Devoirs IA
 
 Revision ID: 20261218_225000
-Revises: 
+Revises:
 Create Date: 2026-12-18 22:50:00.000000
 
 """
@@ -94,6 +94,7 @@ def upgrade() -> None:
         sa.Column('full_name', sa.String(100), nullable=True),
         sa.Column('is_active', sa.Boolean(), default=True, nullable=False),
         sa.Column('is_verified', sa.Boolean(), default=False, nullable=False),
+        sa.Column('is_admin', sa.Boolean(), default=False, nullable=False),
         sa.Column('notification_email', sa.Boolean(), default=True, nullable=False),
         sa.Column('notification_push', sa.Boolean(), default=False, nullable=False),
         sa.Column('notification_webhook_url', sa.Text(), nullable=True),

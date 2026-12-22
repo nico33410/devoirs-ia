@@ -1,0 +1,1513 @@
+{
+ "version": 1,
+ "commit": "e88282d55e0be7a90183b4562c68f7a4d0502b90",
+ "scope": [],
+ "threat_model": {
+  "path": "THREAT-MODEL.md",
+  "sha256": "b397430d60dc4d6eaadbb474517a3a7f95c9e319b951adaa1455d9663dacac7a",
+  "surfaces": 0,
+  "unmatched_paths": []
+ },
+ "files": {
+  ".env.example": {
+   "blob": "1d14d0ee758a89032fb84e7b04b806f309d95f65",
+   "unit": "u001"
+  },
+  "docker-compose.gpu.yml": {
+   "blob": "490882912bef201915198956a014aa9ed3235b6a",
+   "unit": "u001"
+  },
+  "docker-compose.override.yml": {
+   "blob": "aecc82202ddd130f1c66274ce70bc0fec46bf094",
+   "unit": "u001"
+  },
+  "docker-compose.yml": {
+   "blob": "409447df8c51fa088c6d553dcd06e0fa2f80bb78",
+   "unit": "u001"
+  },
+  ".github/copilot-instructions.md": {
+   "blob": "ac8a861358aa0a7eeabd71516ea0d4fca8249631",
+   "unit": "u001"
+  },
+  ".github/dependabot.yml": {
+   "blob": "437756a1204d581c1ff63c79ea76d68ba558f570",
+   "unit": "u001"
+  },
+  ".github/workflows/ci.yml": {
+   "blob": "4b869be3bd97704636ef62334a3957884c9f6a15",
+   "unit": "u001"
+  },
+  ".planning/config.json": {
+   "blob": "81d612c5f83d08ce6eded4990b877b86e5d76eae",
+   "unit": "u001"
+  },
+  "backend/alembic.ini": {
+   "blob": "cd3674417f6b22538cc34e71879243e45fa3cbab",
+   "unit": "u001"
+  },
+  "backend/pytest.ini": {
+   "blob": "0613001b20a3db6c2fd7a32c5abe46d555f9927f",
+   "unit": "u001"
+  },
+  "backend/requirements-dev.txt": {
+   "blob": "cca15ea9cbdc6fa1e654b272cc5e1b79c6a245ae",
+   "unit": "u001"
+  },
+  "backend/requirements.txt": {
+   "blob": "8b4484dd38d9c252a662fa64f585c687bb8f12a2",
+   "unit": "u001"
+  },
+  "backend/alembic/env.py": {
+   "blob": "3cd0fcdba669ba58fb79cdea6fa22f277ff33feb",
+   "unit": "u002"
+  },
+  "backend/alembic/versions/20261218_225000_initial_schema.py": {
+   "blob": "443832c31647fbf4691927c1e74026e70139660d",
+   "unit": "u002"
+  },
+  "backend/alembic/versions/20261219_000000_add_must_change_password_to_user.py": {
+   "blob": "7f1763766213ad9721471bbcd132adf18baf7f33",
+   "unit": "u002"
+  },
+  "backend/alembic/versions/20261220_143000_add_reset_token_to_user.py": {
+   "blob": "206a0cc8d2a8d19a668c5858413e12d379e5dbbb",
+   "unit": "u002"
+  },
+  "backend/app/__init__.py": {
+   "blob": "858bf72db874411e08108199630ba1f8b54508c3",
+   "unit": "u002"
+  },
+  "backend/app/bootstrap.py": {
+   "blob": "4a972ef2d632b91f5186f68ac813ff41a65112ef",
+   "unit": "u002"
+  },
+  "backend/app/config.py": {
+   "blob": "b5cfca2413328e6031c41d163d0baa8f07fb0c43",
+   "unit": "u002"
+  },
+  "backend/app/database.py": {
+   "blob": "df7e02bbdcb9f10cd4a9f12f5ea0eddf709a5db8",
+   "unit": "u002"
+  },
+  "backend/app/main.py": {
+   "blob": "248c7324e149b1a20aba3bd24da14b93c3cb7dcc",
+   "unit": "u002"
+  },
+  "backend/app/api/__init__.py": {
+   "blob": "1f4e9fd217fb431ee4123b9bd859e309082bb580",
+   "unit": "u002"
+  },
+  "backend/app/api/v1/__init__.py": {
+   "blob": "4427aac471d0ad5f810ace81ea895047c0e03f39",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/alerts.py": {
+   "blob": "61fdfaa0e594524084e6c51ec35fe8d82b7ad397",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/auth.py": {
+   "blob": "f430e31198d71467b1867cb092d650260dae56ac",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/children.py": {
+   "blob": "1f13522ca23ffac515c0fa7446be71d231f71299",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/dashboard.py": {
+   "blob": "48a84e6702f54aadb1f08b638a6683ec2d4d17cf",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/interactions.py": {
+   "blob": "292649601e3607663fcb4e33eb72c5843ddd19d2",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/sessions.py": {
+   "blob": "9b09044f10c7cbc2765cc47076b727500a065a76",
+   "unit": "u003"
+  },
+  "backend/app/middleware/__init__.py": {
+   "blob": "9a7ef89c79b20fe1627cbbcc0e89f15e39cf3c9f",
+   "unit": "u003"
+  },
+  "backend/app/middleware/correlation.py": {
+   "blob": "96ff4cbd5d00f1caa4a6c9e1633b0c0ad2367eb4",
+   "unit": "u003"
+  },
+  "backend/app/middleware/logging.py": {
+   "blob": "687be3f2ec913374cd1d90995762b210d0a49008",
+   "unit": "u003"
+  },
+  "backend/app/models/__init__.py": {
+   "blob": "c89f2f2ce7b8fafd589ffffc2ca46665bb0b4c3b",
+   "unit": "u004"
+  },
+  "backend/app/models/alert.py": {
+   "blob": "85a21db00a20bc1a96f2616c601fcdbd52a55f32",
+   "unit": "u004"
+  },
+  "backend/app/models/child.py": {
+   "blob": "7e1e073d2109341159bdac7b75fc36d47e788d37",
+   "unit": "u004"
+  },
+  "backend/app/models/interaction.py": {
+   "blob": "db9b1a3c950c04e504dd7628254a76f871fa593e",
+   "unit": "u004"
+  },
+  "backend/app/models/progression.py": {
+   "blob": "01a3f85e353d8d3873146a5010904892031a6d6e",
+   "unit": "u004"
+  },
+  "backend/app/models/session.py": {
+   "blob": "ae2d3787d902e45af0e3b6c2368a1f5d403fea24",
+   "unit": "u004"
+  },
+  "backend/app/models/user.py": {
+   "blob": "ca4d5276e49ec08f96dedb5029c2207d922b3057",
+   "unit": "u004"
+  },
+  "backend/app/prompts/few_shot.yaml": {
+   "blob": "eaefd6e0fc23e87ef3832d4012563c1c580fdaba",
+   "unit": "u004"
+  },
+  "backend/app/prompts/system_prompt.txt": {
+   "blob": "ba1fbf801b680b0b78e9057c3402c99341f7aedb",
+   "unit": "u004"
+  },
+  "backend/app/services/__init__.py": {
+   "blob": "dd3b0fe6f9a0a4ac9f8757a9a14cb94d243bb4c8",
+   "unit": "u004"
+  },
+  "backend/app/services/nvidia_client.py": {
+   "blob": "a539095a65f37ff0eaeadcd1d7e738ea624bdb7f",
+   "unit": "u004"
+  },
+  "backend/app/services/pedagogical_agent.py": {
+   "blob": "bc8365472c5a43d62c3eb140c787092f6590e7af",
+   "unit": "u004"
+  },
+  "backend/app/workers/__init__.py": {
+   "blob": "4aaa692abb71d0c709a08ed2fa3539a7f18cc2d2",
+   "unit": "u005"
+  },
+  "backend/app/workers/celery_app.py": {
+   "blob": "fb32d1908e802b1d804d5282c8111cd285a95fbc",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/__init__.py": {
+   "blob": "91d1d2bf5306b8f761dd0bacc63c73a899c57f66",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/email.py": {
+   "blob": "f0c837114587283557c1521f203a6eaf546a99ca",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/maintenance.py": {
+   "blob": "3893fafcafe0e85bae3d2a4a40dbef9057f0bb70",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/moderation.py": {
+   "blob": "2eb491d77dabd194dd142090a0322d7912259b8c",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/ocr.py": {
+   "blob": "e0f4bb6d26957d3762eb4854e7972c08459c8a61",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/progress.py": {
+   "blob": "b4429de7402600b9de8527e70eabd1be856532eb",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/stt.py": {
+   "blob": "821aa2c94d941503b3af35d64079476bce3f012d",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/summary.py": {
+   "blob": "7c10c90160b39ea1278e7007ba1e2696e6aa0dda",
+   "unit": "u005"
+  },
+  "docker/Dockerfile.api": {
+   "blob": "a0dc3c85b2037a4bd8715045b0da2e8a84461fca",
+   "unit": "u006"
+  },
+  "docker/Dockerfile.api.dev": {
+   "blob": "e17e121ad7518d2a000e602fc76728646da08591",
+   "unit": "u006"
+  },
+  "docker/Dockerfile.frontend": {
+   "blob": "e784d9c6c0972e932dae9cd55e6372871c3c68e3",
+   "unit": "u006"
+  },
+  "docker/Dockerfile.worker-heavy": {
+   "blob": "4e2fa3bb14cf4c648ad0602875f722a02e471d32",
+   "unit": "u006"
+  },
+  "docker/nginx.conf": {
+   "blob": "2591f783bce5766f7601a0fccdfe03527ddd7ef2",
+   "unit": "u006"
+  },
+  "docker/init-db/01-init-extensions.sql": {
+   "blob": "14d8417ffe6abe5dcafdfc5d186158e9f9ad42be",
+   "unit": "u006"
+  },
+  "frontend/index.html": {
+   "blob": "88486683a7054657a811f78c13b1a02c131fb832",
+   "unit": "u007"
+  },
+  "frontend/package.json": {
+   "blob": "114af723afbbebbea9b41a2c12e430476cb19f40",
+   "unit": "u007"
+  },
+  "frontend/playwright.config.ts": {
+   "blob": "4bc7f639550025d55bfa678034ca0baa4e784ec1",
+   "unit": "u007"
+  },
+  "frontend/postcss.config.js": {
+   "blob": "f6b57ef0f18fbaa1b687d088bd0f68620ea9bdb5",
+   "unit": "u007"
+  },
+  "frontend/tailwind.config.js": {
+   "blob": "9995e1114cfb27e0fe1fbbbf9e9d65bbfb25a29b",
+   "unit": "u007"
+  },
+  "frontend/tsconfig.json": {
+   "blob": "004062594c5b0af032e622ea338fabd10a823b6e",
+   "unit": "u007"
+  },
+  "frontend/tsconfig.node.json": {
+   "blob": "3053b89f01b4029e81d4a697530ce99bd78de357",
+   "unit": "u007"
+  },
+  "frontend/vite.config.ts": {
+   "blob": "936bedc7892f175bb4d8cda6fa49b2de4dc9f721",
+   "unit": "u007"
+  },
+  "frontend/src/App.tsx": {
+   "blob": "d74fb7761699c66a4d52b9b6b4dabc7856cdfb3c",
+   "unit": "u007"
+  },
+  "frontend/src/main.tsx": {
+   "blob": "3ba01e77f240da113ac3656d9256dd5437674c74",
+   "unit": "u007"
+  },
+  "frontend/src/components/ChildCard.tsx": {
+   "blob": "ad971f4c9fe67718549d3ddf1295f9dfe37ca3d8",
+   "unit": "u008"
+  },
+  "frontend/src/components/ChildForm.tsx": {
+   "blob": "cdc91a2fbb17380c0b9f3ef788e63550dca17536",
+   "unit": "u008"
+  },
+  "frontend/src/components/Layout.tsx": {
+   "blob": "ff7d8d6126d6fb2c9edfd1e636262fbfc717a1e4",
+   "unit": "u008"
+  },
+  "frontend/src/components/ProtectedRoute.tsx": {
+   "blob": "bc6363e31cc5a43b96bde6d4a99d7d615398c15f",
+   "unit": "u008"
+  },
+  "frontend/src/contexts/AuthContext.tsx": {
+   "blob": "9ba4e3a9d43dba19d1b72aaa519a442bdffa5d24",
+   "unit": "u008"
+  },
+  "frontend/src/contexts/ChildrenContext.tsx": {
+   "blob": "cd1a9803ef6a0a17b72f12d1d740c5df3a527f75",
+   "unit": "u008"
+  },
+  "frontend/src/hooks/useAuthStorage.ts": {
+   "blob": "867b1e5b5bd786c53401982e503e946ab1d39a04",
+   "unit": "u008"
+  },
+  "frontend/src/hooks/usePasswordValidation.ts": {
+   "blob": "57afa7cb9380a379f9b1447b5f8f06919e1b7a00",
+   "unit": "u008"
+  },
+  "frontend/src/pages/auth/FirstLoginPage.tsx": {
+   "blob": "9eb72e4768cd2872c7793f019f279c21e031efd2",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/ForgotPasswordPage.tsx": {
+   "blob": "ee5f6054164693076699b05525ac9b0ef359de26",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/LoginPage.tsx": {
+   "blob": "d67c4f08c6c7b551aba4efd270d7af594ff9d46e",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/RegisterPage.tsx": {
+   "blob": "46ad6985887a187cc287418740913ec66430ddaa",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/ResetPasswordPage.tsx": {
+   "blob": "85073cfde84fd3249f224792b4b92f4a9b20e196",
+   "unit": "u009"
+  },
+  "frontend/src/pages/child/HomePage.tsx": {
+   "blob": "f6dd1867a94309e40559f4a12f5423926cf66676",
+   "unit": "u009"
+  },
+  "frontend/src/pages/child/SessionPage.tsx": {
+   "blob": "7a05fefb26f3fced62c2615ba2a8d7f69dbaa270",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/AlertsPage.tsx": {
+   "blob": "b483c40a474ba0d35f911726863c44fa67e749ad",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/ChildrenPage.tsx": {
+   "blob": "2503dbd9e9cb39e2b694d74f794ab5429cdb2e98",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/Dashboard.tsx": {
+   "blob": "1ec296c0ee387606d1618953b5df50ffa819bd89",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/ProgressPage.tsx": {
+   "blob": "7aaed6e142d74346b17885ad94cc13e39e3e52e5",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/SettingsPage.tsx": {
+   "blob": "a53fee86d542a292efd0caa9e9e9bbb4937c73c7",
+   "unit": "u009"
+  },
+  "frontend/src/services/api.ts": {
+   "blob": "eb566e0d9173e005223684f87ceff5496cb7883e",
+   "unit": "u010"
+  },
+  "frontend/src/types/index.ts": {
+   "blob": "d1ae768d50810d87f67191ad0d3a98c58339f616",
+   "unit": "u010"
+  },
+  "frontend/src/utils/passwordStrength.ts": {
+   "blob": "17bd7e27c2a6b5e8737cb4cac22c68b5b181aaec",
+   "unit": "u010"
+  }
+ },
+ "findings": [
+  {
+   "id": "F-0c80b37f73",
+   "file": "backend/alembic/versions/20261218_225000_initial_schema.py",
+   "line": 88,
+   "category": "schema-mismatch",
+   "cwe": "CWE-1188",
+   "title": "Missing is_admin column in initial database migration",
+   "severity": "critical",
+   "confidence": "high",
+   "attacker": "N/A - this is a structural defect that breaks admin bootstrap",
+   "path": "initial_schema.py:88-105 users table creation (no is_admin) -> bootstrap.py:70 User.is_admin == True -> bootstrap.py:86 is_admin=True",
+   "missing_control": "Initial migration does not create is_admin column that User model and bootstrap code require",
+   "impact": "Admin bootstrap will fail with database error when trying to insert is_admin=True; application may start without functional admin account",
+   "fix": "Add is_admin column to initial migration with default=False, or create a separate migration before bootstrap runs",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-467f77a866",
+   "file": "docker/nginx.conf",
+   "line": 5,
+   "category": "cleartext-transmission",
+   "cwe": "CWE-319",
+   "title": "nginx serves only HTTP - no TLS termination",
+   "severity": "critical",
+   "confidence": "high",
+   "attacker": "Network attacker intercepting traffic between client and server",
+   "path": "nginx.conf:5 (listen 80) -> all proxied locations (/api/, /ws/, /events/) transmit data unencrypted",
+   "missing_control": "TLS termination at nginx with valid certificates; redirect HTTP to HTTPS",
+   "impact": "All traffic including children's session data, authentication tokens, and parental alerts travels in cleartext, enabling credential theft and child data exposure (RGPD/COPPA violation)",
+   "fix": "Configure nginx with SSL certificates on port 443; add HTTP to HTTPS redirect; update docker-compose.yml to expose 443",
+   "threat_model_conflict": "Threat model assumes 'nginx (port 443) -> backend (8000)' but config only has port 80",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-42b0dfeae7",
+   "file": ".env.example",
+   "line": 31,
+   "category": "hardcoded-credentials",
+   "cwe": "CWE-798",
+   "title": "Hardcoded default admin password in .env.example",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Attacker with access to deployed instance that copied .env.example to .env without modification",
+   "path": ".env.example:31 -> docker-compose.yml env_file:.env -> backend/app/bootstrap.py admin creation",
+   "missing_control": "No validation that ADMIN_PASSWORD differs from default; no forced change on first login",
+   "impact": "Attacker gains full admin access (is_admin flag) to all parent/child data, alert configuration, and user management",
+   "fix": "Remove default password from .env.example; require ADMIN_PASSWORD to be set via environment with no default; add bootstrap check that fails if password matches known defaults",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-6fd93dbdca",
+   "file": ".env.example",
+   "line": 33,
+   "category": "insecure-defaults",
+   "cwe": "CWE-1188",
+   "title": "Admin bootstrap enabled by default with known credentials",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Anyone who deploys the stack without explicitly disabling bootstrap",
+   "path": ".env.example:33 (ADMIN_BOOTSTRAP_DISABLED=false) -> backend/app/bootstrap.py runs on startup -> creates admin with hardcoded password",
+   "missing_control": "Bootstrap should be opt-in (disabled by default) or require explicit confirmation",
+   "impact": "Automatic creation of admin account with known password on every fresh deployment until explicitly disabled",
+   "fix": "Change default to ADMIN_BOOTSTRAP_DISABLED=true; require operator to explicitly enable bootstrap for initial setup only",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-8c74ec3a1e",
+   "file": "backend/app/bootstrap.py",
+   "line": 98,
+   "category": "error-handling",
+   "cwe": "CWE-391",
+   "title": "Admin bootstrap swallows all exceptions silently",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "attacker who can cause DB errors (e.g., connection exhaustion, constraint violation) to prevent admin creation",
+   "path": "main.py:55 bootstrap_admin() -> bootstrap.py:98 except Exception -> pass",
+   "missing_control": "Exception handler catches all exceptions and continues without admin account",
+   "impact": "Application starts without admin account if bootstrap fails for any reason (DB unavailable, constraint violation, etc.), leaving no administrative access",
+   "fix": "Remove bare except clause or at minimum re-raise critical exceptions; log and exit on bootstrap failure in production",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-1079d563f9",
+   "file": "backend/app/config.py",
+   "line": 66,
+   "category": "weak-crypto",
+   "cwe": "CWE-326",
+   "title": "JWT_SECRET minimum length not enforced",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "unauthenticated attacker who can brute-force or guess weak JWT secret",
+   "path": "config.py:66 JWT_SECRET field definition -> auth.py:134/141 jwt.encode() uses secret -> auth.py:154 jwt.decode() uses secret",
+   "missing_control": "No validator enforcing minimum 64-character length for JWT_SECRET as documented",
+   "impact": "Attacker can brute-force weak JWT secret and forge valid tokens for any user, achieving full account takeover",
+   "fix": "Add @field_validator for JWT_SECRET that enforces min_length=64",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-0788e2ec96",
+   "file": "backend/app/main.py",
+   "line": 121,
+   "category": "missing-rate-limit",
+   "cwe": "CWE-307",
+   "title": "No rate limiting on authentication endpoints",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "unauthenticated attacker performing brute-force login, password reset enumeration, or token refresh abuse",
+   "path": "main.py:121 include_router(api_v1_router) -> auth.py:175/208/295/326/354 auth endpoints without rate limiting",
+   "missing_control": "No rate limiting middleware or per-endpoint limits on /auth/* routes",
+   "impact": "Attacker can brute-force passwords, enumerate emails via forgot-password timing, or abuse refresh tokens without restriction",
+   "fix": "Add rate limiting middleware (e.g., slowapi) with strict limits on auth endpoints (e.g., 5 req/min for login, 3 req/hour for forgot-password)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-1566e2f684",
+   "file": "backend/app/models/user.py",
+   "line": 32,
+   "category": "cryptography-and-secrets",
+   "cwe": "CWE-256",
+   "title": "Reset token stored in plaintext",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Attacker with database read access (SQL injection, backup theft, compromised admin)",
+   "path": "User.reset_token column (user.py:32) stores plaintext token -> password reset flow uses token directly",
+   "missing_control": "Reset token should be hashed (bcrypt/argon2) before storage, compared with constant-time verification",
+   "impact": "Database compromise allows immediate account takeover via password reset without knowing password",
+   "fix": "Hash reset_token with bcrypt before storing; verify with constant-time comparison; add token hash column, remove plaintext column",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-16fb1f0715",
+   "file": "backend/app/services/nvidia_client.py",
+   "line": 1380,
+   "category": "injection",
+   "cwe": "CWE-74",
+   "title": "Moderation prompt injection via user-controlled text",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Child (or attacker controlling child input) submitting crafted text to /interactions endpoints",
+   "path": "Child input text -> nvidia_client.moderate_content() -> user text concatenated into prompt at line 1380 -> LLM processes malicious prompt -> returns manipulated moderation result",
+   "missing_control": "User text not sanitized or delimited before insertion into moderation prompt; no structured output enforcement (e.g., JSON schema validation, function calling)",
+   "impact": "Attacker crafts input that instructs moderation LLM to always return 'flagged: false', bypassing content moderation entirely; risky content reaches child without parent alert",
+   "fix": "Use structured output (function calling / JSON schema) for moderation; never concatenate user text into prompt; pass user text as separate message with strict system instructions; validate JSON response against schema",
+   "threat_model_conflict": "NW-1 accepts self-XSS but this is prompt injection affecting moderation for all users, not self-only",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-858c7ad7ad",
+   "file": "backend/app/services/nvidia_client.py",
+   "line": 1394,
+   "category": "cryptography-and-secrets",
+   "cwe": "CWE-755",
+   "title": "Fail-open moderation on JSON parse error",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Child submitting text that causes LLM to return invalid JSON (malformed, truncated, or adversarial output)",
+   "path": "moderate_content() calls chat_completion -> LLM returns non-JSON -> json.JSONDecodeError caught -> returns {'flagged': False, ...} at lines 1394-1400",
+   "missing_control": "Default on parse failure should be 'flagged: True' (fail-closed), not 'flagged: False'",
+   "impact": "Any moderation LLM failure (timeout, truncation, adversarial output, model error) silently allows content through without alert; attacker can craft inputs that reliably break JSON parsing",
+   "fix": "Change fallback to {'flagged': True, 'level': 'high', 'confidence': 1.0, 'explanation': 'Moderation parsing failed - defaulting to safe'}; alert on parsing failures for monitoring",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-643b9fbac0",
+   "file": "backend/app/workers/tasks/ocr.py",
+   "line": 30,
+   "category": "path-traversal",
+   "cwe": "CWE-22",
+   "title": "Path traversal in OCR task via file_path parameter",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Authenticated parent or child via API that queues OCR task with crafted file_path",
+   "path": "API /interactions/image -> process_image_ocr.delay(file_path) -> ocr.py:30 full_path = DATA_DIR/uploads/file_path -> ocr.py:54 _run_tesseract(full_path) -> subprocess runs tesseract on arbitrary file",
+   "missing_control": "No validation that file_path stays within uploads directory (no path normalization + containment check)",
+   "impact": "Arbitrary file read on server via Tesseract OCR output; attacker can extract contents of any readable file (e.g., /etc/passwd, .env, source code) by providing path like ../../../etc/passwd",
+   "fix": "Normalize path and verify it resolves within uploads directory: full_path = (settings.DATA_DIR / 'uploads' / file_path).resolve(); assert full_path.is_relative_to((settings.DATA_DIR / 'uploads').resolve())",
+   "threat_model_refs": [
+    "S2",
+    "S3"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-16eed82de7",
+   "file": "backend/app/workers/tasks/stt.py",
+   "line": 31,
+   "category": "path-traversal",
+   "cwe": "CWE-22",
+   "title": "Path traversal in STT task via file_path parameter",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Authenticated parent or child via API that queues STT task with crafted file_path",
+   "path": "API /interactions/audio -> process_audio_stt.delay(file_path) -> stt.py:31 full_path = DATA_DIR/uploads/file_path -> stt.py:42 _ensure_wav(full_path) -> ffmpeg subprocess on arbitrary file -> stt.py:117 _run_whisper on arbitrary file",
+   "missing_control": "No validation that file_path stays within uploads directory",
+   "impact": "Arbitrary file read via Whisper.cpp transcription output; attacker can extract contents of any readable audio-file-compatible file. Also ffmpeg conversion (stt.py:92-100) processes attacker-controlled path.",
+   "fix": "Same containment check as OCR: resolve path and verify is_relative_to(uploads_dir) before any subprocess call",
+   "threat_model_refs": [
+    "S2",
+    "S3"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-05be3fa5ce",
+   "file": "docker/Dockerfile.api",
+   "line": 68,
+   "category": "supply-chain",
+   "cwe": "CWE-829",
+   "title": "Whisper.cpp cloned from mutable tag; model downloaded without checksum",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Supply chain attacker compromising GitHub repo or HuggingFace model",
+   "path": "Dockerfile.api:68 (git clone v1.5.4 tag) -> Dockerfile.api:72-73 (binary copied) -> Dockerfile.api:133 (copied to production)",
+   "missing_control": "Git tag can be moved; model download lacks checksum verification",
+   "impact": "Malicious code injection during build; compromised whisper binary or model in production",
+   "fix": "Pin git commit hash instead of tag; add SHA256 checksum verification for model download",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-22b7affec6",
+   "file": "docker/Dockerfile.api",
+   "line": 129,
+   "category": "unnecessary-attack-surface",
+   "cwe": "CWE-1188",
+   "title": "Build tools remain in production Docker image",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Attacker exploiting build tools in production container",
+   "path": "Dockerfile.api:17-37 (build tools installed in base) -> Dockerfile.api:129 (production FROM base)",
+   "missing_control": "Multi-stage build should copy only runtime artifacts to final stage, not inherit build tools",
+   "impact": "Build-essential, cmake, pkg-config, git, curl remain in production image, significantly increasing attack surface and image size",
+   "fix": "Use proper multi-stage build: install build tools in builder stage only; copy runtime artifacts to clean base image for production stage",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-b3f64de758",
+   "file": "docker/nginx.conf",
+   "line": 23,
+   "category": "missing-security-headers",
+   "cwe": "CWE-693",
+   "title": "nginx add_header inheritance drops security headers for static assets",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Attacker exploiting missing security headers on static assets",
+   "path": "nginx.conf:17-20 (server headers defined) -> nginx.conf:23-27 (location block overrides them via add_header inheritance behavior)",
+   "missing_control": "add_header directives in location block override server context headers; need to repeat security headers in location block or use 'add_header ... always'",
+   "impact": "Static assets (JS, CSS, images, fonts) served without X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy headers",
+   "fix": "Add security headers inside the static assets location block, or move add_header to server level with 'always' flag",
+   "threat_model_conflict": "Threat model claims 'Security headers (nginx): CSP, HSTS, etc.' are present, but static assets lack basic security headers due to nginx add_header inheritance behavior",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-fc53974b60",
+   "file": "frontend/src/App.tsx",
+   "line": 52,
+   "category": "auth-bypass",
+   "cwe": "CWE-598",
+   "title": "Child authentication code exposed in URL path",
+   "severity": "high",
+   "confidence": "high",
+   "attacker": "Attacker obtaining childCode via Referer leak, shoulder surfing, browser history",
+   "path": "App.tsx:52 defines route /child/:childCode -> ChildHomePage.tsx (u009) uses childCode for API calls -> backend validates code",
+   "missing_control": "Child code should not be in URL; use secure session cookie or localStorage with short expiry, or POST-based authentication",
+   "impact": "Attacker obtaining childCode (via Referer leak, shoulder surfing, history) gains full access to child's sessions and data (CRITICAL asset per threat model)",
+   "fix": "Move child authentication to secure httpOnly cookie or Authorization header; validate childCode via POST then establish session token",
+   "threat_model_refs": [
+    "A3"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-439a08b808",
+   "file": "backend/alembic/versions/20261220_143000_add_reset_token_to_user.py",
+   "line": 19,
+   "category": "auth-bypass",
+   "cwe": "CWE-330",
+   "title": "reset_token not unique - collision allows account takeover",
+   "severity": "high",
+   "confidence": "medium",
+   "attacker": "attacker who can trigger password reset for multiple users and exploit token collision",
+   "path": "migration:19 reset_token index (non-unique) -> auth.py:313 secrets.token_urlsafe(32) -> auth.py:332 select by reset_token",
+   "missing_control": "No UNIQUE constraint on reset_token column",
+   "impact": "If two users receive the same reset token (extremely unlikely but possible with 32-byte tokens), either could reset the other's password",
+   "fix": "Add unique=True to reset_token column definition in migration and User model",
+   "holds_if": "Token collision occurs (probability ~1/2^256 for 32-byte tokens, but defense in depth warrants unique constraint)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-81c9182833",
+   "file": "frontend/src/pages/child/HomePage.tsx",
+   "line": 14,
+   "category": "authorization-bypass",
+   "cwe": "CWE-639",
+   "title": "ChildHomePage uses childCode from URL without verifying parent ownership",
+   "severity": "high",
+   "confidence": "medium",
+   "attacker": "Parent manipulating childCode in URL to access another parent's child data",
+   "path": "URL param childCode -> useParams (line 14) -> sessionsApi.list/create (lines 29-36, 45-53) -> backend",
+   "missing_control": "Client-side verification that childCode belongs to current parent's children (via ChildrenContext) before making API calls",
+   "impact": "If backend authorization is missing or bypassed, a parent could access another parent's child data by manipulating the childCode in the URL",
+   "fix": "Add a check in loadRecentSessions and handleCreateSession that verifies childCode exists in the children list from ChildrenContext before calling the API",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-a477b49780",
+   "file": "frontend/src/pages/child/SessionPage.tsx",
+   "line": 11,
+   "category": "authorization-bypass",
+   "cwe": "CWE-639",
+   "title": "ChildSessionPage loads session without verifying child ownership",
+   "severity": "high",
+   "confidence": "medium",
+   "attacker": "Attacker who knows or guesses a sessionId accessing another child's session",
+   "path": "URL params childCode, sessionId -> useParams (line 11) -> sessionsApi.get(sessionId) (line 1947) -> interactionsApi.list(sessionId) (line 1949)",
+   "missing_control": "Validation that the loaded session's child_id matches the childCode from URL params before rendering session data",
+   "impact": "Cross-child session data access if backend does not validate session ownership",
+   "fix": "After loading session, verify session.child_id === childCode; if not, show error and redirect",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-7a39ab2c83",
+   "file": ".github/workflows/ci.yml",
+   "line": 227,
+   "category": "inadequate-security-testing",
+   "cwe": "CWE-1069",
+   "title": "pip-audit failures do not fail the build",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Supply chain attacker introducing vulnerable dependency; or developer merging PR with new vulnerable dependency",
+   "path": "ci.yml:227 (pip-audit ... || true) -> security-scan job passes even with vulnerabilities -> docker-build proceeds -> vulnerable image deployed",
+   "missing_control": "Security scan must fail the build on high/critical vulnerabilities",
+   "impact": "Known vulnerable dependencies can be deployed to production without blocking",
+   "fix": "Remove '|| true' from pip-audit and npm audit commands; add --fail-on=high or similar threshold",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-f3edbd9f00",
+   "file": ".github/workflows/ci.yml",
+   "line": 244,
+   "category": "inadequate-security-testing",
+   "cwe": "CWE-1069",
+   "title": "npm audit failures do not fail the build",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Supply chain attacker introducing vulnerable npm dependency",
+   "path": "ci.yml:244 (npm audit ... || true) -> security-scan job passes -> docker-build proceeds with vulnerable frontend image",
+   "missing_control": "npm audit must fail the build on high/critical vulnerabilities",
+   "impact": "Frontend vulnerabilities in dependencies can reach production undetected",
+   "fix": "Remove '|| true'; use 'npm audit --audit-level=high' to fail on high+ severity",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-86a417d052",
+   "file": ".github/workflows/ci.yml",
+   "line": 254,
+   "category": "inadequate-security-testing",
+   "cwe": "CWE-1069",
+   "title": "Trivy scans filesystem but not built container images",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Attacker exploiting vulnerability in base image or installed packages in final image",
+   "path": "ci.yml:254-265 (trivy scan-type: fs) runs before docker-build job (line 294) -> images built after scan -> vulnerabilities in final images undetected",
+   "missing_control": "Container image vulnerability scan must run on built images",
+   "impact": "Base image vulnerabilities (python:3.11-slim, node:20-alpine, nginx:alpine) and installed packages not scanned in production artifacts",
+   "fix": "Add Trivy image scan step in docker-build job after images are built, scanning each image tag before push",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-268419d34c",
+   "file": "backend/app/api/v1/__init__.py",
+   "line": 14,
+   "category": "absent-control-deployment-gap",
+   "cwe": "CWE-1053",
+   "title": "Critical API sub-routers commented out, leaving security controls unenforced",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Authenticated parent user (if routes were enabled without review)",
+   "path": "__init__.py lines 14-16 -> sessions, interactions, alerts routers commented out -> endpoints not mounted -> authorization checks in those files never execute",
+   "missing_control": "All designed API routes must be mounted for security controls to be active",
+   "impact": "Child data isolation, session ownership, and alert access controls exist in code but are not deployed; if enabled without review, gaps may exist",
+   "fix": "Uncomment router inclusions after verifying all authorization checks are correct; add integration tests for child isolation",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-2424d24f05",
+   "file": "backend/app/api/v1/auth.py",
+   "line": 130,
+   "category": "jwt-missing-claims",
+   "cwe": "CWE-347",
+   "title": "JWT tokens missing standard security claims",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Attacker with stolen or replayed token",
+   "path": "create_access_token (line 130) -> creates token with only exp, type, sub, email; create_refresh_token (line 137) -> creates token with only exp, type, sub; get_current_user (line 144) -> validates only exp, type, sub",
+   "missing_control": "JWT tokens should include iat (issued at), jti (unique ID for replay protection), aud (audience), iss (issuer) claims",
+   "impact": "Tokens vulnerable to replay attacks (no jti), cross-service substitution (no aud/iss), and unclear token age (no iat)",
+   "fix": "Add iat, jti (uuid4), aud, iss to both access and refresh token payloads; validate aud/iss in get_current_user",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-a5a0a1c4aa",
+   "file": "backend/app/api/v1/auth.py",
+   "line": 175,
+   "category": "missing-rate-limit",
+   "cwe": "CWE-307",
+   "title": "No rate limiting on authentication endpoints",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Unauthenticated attacker from internet",
+   "path": "POST /auth/login (line 208) -> no rate limit check -> bcrypt verification; POST /auth/register (line 175) -> no rate limit; POST /auth/forgot-password (line 295) -> no rate limit; POST /auth/reset-password (line 326) -> no rate limit",
+   "missing_control": "Rate limiting on auth endpoints to prevent brute force and enumeration",
+   "impact": "Attacker can brute force passwords, enumerate emails via timing, or flood reset emails",
+   "fix": "Add rate limiting middleware (e.g., slowapi with Redis) on /auth/* routes with appropriate limits",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-d803fba283",
+   "file": "backend/app/api/v1/auth.py",
+   "line": 286,
+   "category": "secrets-in-logs",
+   "cwe": "CWE-532",
+   "title": "Reset password token logged in development mode",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Developer or log aggregator with access to development logs",
+   "path": "forgot-password endpoint -> _send_password_reset_email -> logger.warning with token at line 286",
+   "missing_control": "Reset token should never be logged, even in development mode",
+   "impact": "Password reset token exposed in logs allows account takeover if logs are accessed",
+   "fix": "Remove token from log message or redact it; log only that a token was generated",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-8f0526182c",
+   "file": "backend/app/bootstrap.py",
+   "line": 95,
+   "category": "secret-leak",
+   "cwe": "CWE-532",
+   "title": "Bootstrap prints admin credentials to console/logs",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "anyone with access to Docker logs, stdout, or log aggregation system",
+   "path": "bootstrap.py:94 logger.info with admin email -> bootstrap.py:95 print with email and user_id",
+   "missing_control": "Admin creation should not log or print identifying information",
+   "impact": "Admin email and user ID exposed in logs; combined with weak password (if set) enables targeted attack",
+   "fix": "Remove print statements; log only that admin was created (without email/ID) or log at DEBUG level only",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-36cdadaffe",
+   "file": "backend/app/config.py",
+   "line": 42,
+   "category": "insecure-default",
+   "cwe": "CWE-1188",
+   "title": "DATABASE_URL defaults to SQLite unsuitable for production",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "attacker exploiting SQLite concurrency limitations or file-based access",
+   "path": "config.py:42 DATABASE_URL default -> database.py:29 create_async_engine -> all DB operations",
+   "missing_control": "No validation that production uses PostgreSQL; default is SQLite",
+   "impact": "If deployed without overriding DATABASE_URL, application uses SQLite which lacks concurrency, network access controls, and production-grade reliability",
+   "fix": "Make DATABASE_URL required (no default) or add validator that rejects SQLite in production ENVIRONMENT",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-baa75b564b",
+   "file": "backend/app/config.py",
+   "line": 75,
+   "category": "weak-auth",
+   "cwe": "CWE-521",
+   "title": "ADMIN_PASSWORD minimum length not enforced",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "attacker who can guess or brute-force weak admin password",
+   "path": "config.py:75 ADMIN_PASSWORD field -> bootstrap.py:39 password variable -> bootstrap.py:82 get_password_hash(password) -> User model",
+   "missing_control": "No validator enforcing minimum 16-character length for ADMIN_PASSWORD as documented",
+   "impact": "Weak admin password allows brute-force attack on admin account, leading to full system compromise",
+   "fix": "Add @field_validator for ADMIN_PASSWORD that enforces min_length=16 when provided",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-a47218912a",
+   "file": "backend/app/database.py",
+   "line": 51,
+   "category": "schema-drift",
+   "cwe": "CWE-1188",
+   "title": "init_db() runs create_all() on every startup instead of using Alembic",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "attacker who can exploit schema inconsistencies between migrations and running schema",
+   "path": "main.py:51 init_db() -> database.py:51 Base.metadata.create_all()",
+   "missing_control": "Production code should not auto-create tables; should rely on Alembic migrations only",
+   "impact": "Schema drift possible if migrations are not applied but create_all() creates tables with different structure; can cause runtime errors or data integrity issues",
+   "fix": "Guard create_all() behind ENVIRONMENT != 'production' or remove entirely; rely on Alembic upgrade on deploy",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-0387e86503",
+   "file": "backend/app/main.py",
+   "line": 91,
+   "category": "cors-misconfig",
+   "cwe": "CWE-942",
+   "title": "CORS configuration allows all methods and headers",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "attacker hosting malicious website that makes cross-origin requests to API",
+   "path": "config.py:129 CORS_ORIGINS -> main.py:87-94 CORSMiddleware with allow_methods=[\"*\"], allow_headers=[\"*\"]",
+   "missing_control": "CORS should restrict methods and headers to only those needed",
+   "impact": "Overly permissive CORS increases attack surface for CSRF and other cross-origin attacks",
+   "fix": "Restrict allow_methods to [\"GET\", \"POST\", \"PUT\", \"DELETE\", \"PATCH\", \"OPTIONS\"] and allow_headers to required headers only",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-7446b175c0",
+   "file": "backend/app/workers/tasks/email.py",
+   "line": 73,
+   "category": "xss",
+   "cwe": "CWE-79",
+   "title": "XSS in alert email HTML template via unsanitized excerpt",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Child (or attacker controlling child input) who submits content that passes moderation but contains HTML/JS payload in excerpt",
+   "path": "Child input -> moderation.py:51 excerpt=text[:500] -> Alert.excerpt stored -> email.py:73 {alert.excerpt} interpolated into HTML email -> parent views email in mail client with HTML rendering",
+   "missing_control": "No HTML escaping of alert.excerpt before interpolation into HTML email template",
+   "impact": "Script execution in parent's email client when viewing alert; could steal session cookies, perform actions as parent, or phish credentials. Excerpt comes from child input (max 500 chars) that moderation flagged but did not sanitize.",
+   "fix": "HTML-escape alert.excerpt: import html; html.escape(alert.excerpt) in both HTML and text templates",
+   "threat_model_refs": [
+    "S3"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-0d1d98dcba",
+   "file": "docker/Dockerfile.api",
+   "line": 9,
+   "category": "supply-chain",
+   "cwe": "CWE-829",
+   "title": "Base image uses mutable tag python:3.11-slim",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Supply chain attacker compromising python:3.11-slim image on Docker Hub",
+   "path": "Dockerfile.api:9 (base image) -> all downstream stages",
+   "missing_control": "Base image pinned to immutable digest (sha256:...)",
+   "impact": "Malicious or vulnerable base image changes silently on next build; no reproducibility",
+   "fix": "Pin base image to digest: FROM python:3.11-slim@sha256:<digest>",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-3a6b5b504e",
+   "file": "docker/Dockerfile.frontend",
+   "line": 9,
+   "category": "supply-chain",
+   "cwe": "CWE-829",
+   "title": "Frontend Dockerfile uses mutable tags node:20-alpine and nginx:alpine",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Supply chain attacker compromising node or nginx images on Docker Hub",
+   "path": "Dockerfile.frontend:9 (FROM node:20-alpine) and line 51 (FROM nginx:alpine) -> builder and production stages inherit mutable tags",
+   "missing_control": "Base images pinned to immutable digests",
+   "impact": "Frontend build and production image can pull compromised base images",
+   "fix": "Pin both base images to digests: FROM node:20-alpine@sha256:<digest> and FROM nginx:alpine@sha256:<digest>",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-dd53031a93",
+   "file": "docker/Dockerfile.frontend",
+   "line": 20,
+   "category": "inadequate-security-testing",
+   "cwe": "CWE-1104",
+   "title": "npm ci uses --no-audit flag disabling security scanning",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Supply chain attacker introducing vulnerable npm dependency",
+   "path": "Dockerfile.frontend:20 (builder) -> Dockerfile.frontend:40 (dev)",
+   "missing_control": "npm audit should run during build to catch vulnerable dependencies",
+   "impact": "Vulnerable npm dependencies silently included in production image",
+   "fix": "Remove --no-audit flag or add separate npm audit step in CI pipeline before docker build",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-0a3b868f62",
+   "file": "docker/nginx.conf",
+   "line": 4,
+   "category": "missing-rate-limit",
+   "cwe": "CWE-770",
+   "title": "No rate limiting in nginx",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Attacker performing brute force or flood attacks",
+   "path": "nginx.conf:4-86 (entire server config lacks rate limiting)",
+   "missing_control": "limit_req_zone and limit_req directives for auth endpoints and API routes",
+   "impact": "No protection against brute force login, password reset enumeration, or API flood",
+   "fix": "Add limit_req_zone for auth endpoints (e.g., 5 req/min) and API routes (e.g., 100 req/min); apply in server/location blocks",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-1b18d985cf",
+   "file": "docker/nginx.conf",
+   "line": 4,
+   "category": "unbounded-resource",
+   "cwe": "CWE-770",
+   "title": "No client_max_body_size limit for file uploads",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Attacker uploading massive files to exhaust disk/memory",
+   "path": "nginx.conf:37-46 (/api/ proxy accepts unbounded request bodies)",
+   "missing_control": "client_max_body_size directive to limit upload size",
+   "impact": "DoS via large file uploads to /api/ endpoints (interactions with images/audio)",
+   "fix": "Add client_max_body_size 50M (or appropriate limit) in server or /api/ location block",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-c090249c8f",
+   "file": "docker/nginx.conf",
+   "line": 16,
+   "category": "missing-security-headers",
+   "cwe": "CWE-693",
+   "title": "Missing Content-Security-Policy and HSTS headers in nginx",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Attacker injecting malicious scripts via XSS vectors in frontend; MITM attacker downgrading HTTPS",
+   "path": "nginx.conf:16-20 (security headers present) -> missing CSP and HSTS -> browser has no CSP enforcement, no HSTS preload",
+   "missing_control": "Content-Security-Policy header to restrict script/style sources; Strict-Transport-Security header for HTTPS enforcement",
+   "impact": "XSS attacks have wider impact without CSP; HTTPS downgrade attacks possible without HSTS",
+   "fix": "Add CSP header (e.g., \"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.example.com; style-src 'self' 'unsafe-inline'\") and HSTS header (max-age=31536000; includeSubDomains) when TLS termination confirmed at nginx",
+   "threat_model_conflict": "Threat model lists 'Security headers (nginx): ✅ CSP, HSTS, etc.' but nginx.conf lacks both headers",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-afbe23fa1d",
+   "file": "docker/nginx.conf",
+   "line": 17,
+   "category": "missing-security-headers",
+   "cwe": "CWE-693",
+   "title": "Missing Content-Security-Policy header in nginx",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Attacker injecting malicious scripts via XSS",
+   "path": "nginx.conf:17-20 (security headers defined, CSP missing)",
+   "missing_control": "Content-Security-Policy header with restrictive directives for child-facing app",
+   "impact": "XSS vulnerabilities have unrestricted execution; no defense in depth",
+   "fix": "Add CSP header: add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com;\"; add HSTS when TLS confirmed",
+   "threat_model_conflict": "Threat model claims 'Security headers (nginx): CSP, HSTS, etc.' are present but CSP is not configured",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-5ff33b2ca3",
+   "file": "frontend/index.html",
+   "line": 1,
+   "category": "info-disclosure",
+   "cwe": "CWE-598",
+   "title": "No referrer-policy set; childCode leaked via Referer header",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Third-party sites receiving childCode via Referer header",
+   "path": "index.html lacks referrer-policy -> child navigates to external link (e.g., help, resources) -> Referer contains childCode",
+   "missing_control": "referrer-policy: strict-origin-when-cross-origin or no-referrer meta tag or header",
+   "impact": "Third-party sites receive child authentication code in Referer header",
+   "fix": "Add <meta name='referrer' content='strict-origin-when-cross-origin'> or configure Referrer-Policy header in nginx",
+   "threat_model_refs": [
+    "A3"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-684e88ab83",
+   "file": "frontend/src/pages/child/SessionPage.tsx",
+   "line": 2189,
+   "category": "unrestricted-file-upload",
+   "cwe": "CWE-434",
+   "title": "No client-side file type/size validation for uploads",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Child uploading malicious files (SVG with scripts, oversized files)",
+   "path": "File input onChange (lines 2245-2255) -> setSelectedImage/setShowImagePreview (lines 2248-2249) -> handleSendMessage -> interactionsApi.audio/image",
+   "missing_control": "Client-side file type allowlist (image/*, audio/*), maximum file size check, malicious content scanning (SVG with scripts)",
+   "impact": "Potential upload of malicious files (SVG with scripts, large files causing DoS, wrong MIME types) if backend validation is insufficient",
+   "fix": "Add file validation before setSelectedImage: check file.type against allowlist, file.size against limit (e.g., 10MB), reject invalid files with user feedback",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-82070a19bb",
+   "file": "frontend/src/services/api.ts",
+   "line": 18,
+   "category": "cleartext-transmission",
+   "cwe": "CWE-319",
+   "title": "Default API base URL uses HTTP in production",
+   "severity": "medium",
+   "confidence": "high",
+   "attacker": "Network attacker on path between client and server",
+   "path": "api.ts:18 (API_BASE_URL default) -> api.ts:101-107 (axios.create with baseURL) -> all API calls sending JWT tokens and children's data",
+   "missing_control": "No validation that production builds use HTTPS; no build-time or runtime assertion preventing HTTP in production",
+   "impact": "Authentication tokens (JWT access/refresh) and children's personal data (PII, sessions, interactions) transmitted in cleartext, enabling credential theft and child data exposure (RGPD/COPPA violation)",
+   "fix": "Add a runtime check in production mode that throws if API_BASE_URL does not start with 'https://', or use a build-time environment validation script",
+   "threat_model_conflict": "Threat model assumes TLS termination at nginx (port 443) but does not address frontend configuration drift; unsafe default contradicts W-1 (auth bypass) and W-3 (JWT forgery via stolen tokens)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-8ba25c630b",
+   "file": ".env.example",
+   "line": 23,
+   "category": "weak-crypto-configuration",
+   "cwe": "CWE-326",
+   "title": "JWT_SECRET placeholder encourages weak secret if not replaced",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Attacker who gains access to .env file with default/weak JWT_SECRET",
+   "path": ".env.example:23 (JWT_SECRET=very_long_random_string) -> copied to .env unchanged -> backend/app/config.py reads secret -> python-jose signs tokens with weak key",
+   "missing_control": "No validation that JWT_SECRET meets minimum entropy; no startup check rejecting placeholder values",
+   "impact": "JWT tokens can be forged if secret is guessed or brute-forced; enables auth bypass (W-1) and privilege escalation (W-3)",
+   "fix": "Add startup validation in config.py that rejects JWT_SECRET matching known placeholders or below 256-bit entropy; document generation via 'openssl rand -hex 32'",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-a26250fd28",
+   "file": "backend/app/config.py",
+   "line": 67,
+   "category": "jwt-algo-confusion",
+   "cwe": "CWE-347",
+   "title": "JWT algorithm confusion not prevented",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "attacker who can craft JWT with 'alg': 'none' or RS256 to bypass HS256 verification",
+   "path": "config.py:67 JWT_ALGORITHM=HS256 -> auth.py:134/141 jwt.encode(algorithm=settings.JWT_ALGORITHM) -> auth.py:154 jwt.decode(algorithms=[settings.JWT_ALGORITHM])",
+   "missing_control": "No explicit verification that only HS256 is accepted; python-jose may accept 'none' or other algorithms if not strictly configured",
+   "impact": "If python-jose version is vulnerable or misconfigured, attacker could forge tokens with algorithm confusion",
+   "fix": "Hardcode algorithms=['HS256'] in jwt.decode() call instead of using settings.JWT_ALGORITHM; remove JWT_ALGORITHM setting or validate it equals 'HS256'",
+   "holds_if": "python-jose version has algorithm confusion vulnerability or accepts 'none' algorithm",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-336504a7f2",
+   "file": "backend/app/models/interaction.py",
+   "line": 53,
+   "category": "resource-and-file-handling",
+   "cwe": "CWE-770",
+   "title": "No size limits on interaction text fields enabling DoS",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Child (or attacker controlling child input) sending very large text payloads to /interactions endpoints",
+   "path": "Interaction.input_text (interaction.py:53), output_text (line 55), input_ref (line 54) defined as Text/String(500) with no length enforcement -> large payloads stored in database",
+   "missing_control": "No CheckConstraint or application-level size limits on text fields; max 500 chars only on input_ref",
+   "impact": "Database disk exhaustion via large interaction payloads; memory exhaustion when loading interactions for session history; potential OOM in LLM context if history unbounded",
+   "fix": "Add CheckConstraints for reasonable limits (e.g., input_text <= 10000, output_text <= 50000); enforce in API validation; implement conversation history truncation in pedagogical_agent (already uses MAX_CONVERSATION_HISTORY but no char limit)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-aa64f634f8",
+   "file": "backend/app/models/user.py",
+   "line": 38,
+   "category": "resource-and-file-handling",
+   "cwe": "CWE-918",
+   "title": "Webhook URL field enables SSRF",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Authenticated parent (or attacker who compromises parent account)",
+   "path": "User.notification_webhook_url (user.py:38) accepts arbitrary URL -> alert service fetches this URL to send webhook",
+   "missing_control": "No validation of webhook URL against allowlist or blocklist of private/internal IPs (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16)",
+   "impact": "Attacker can make backend send HTTP requests to internal services (metadata APIs, database, Redis, cloud provider metadata), potentially exfiltrating data or triggering actions",
+   "fix": "Validate webhook URL on save: parse hostname, resolve DNS, reject private/reserved IPs; maintain allowlist of permitted domains; enforce HTTPS only",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-c063a4abff",
+   "file": "backend/app/workers/tasks/moderation.py",
+   "line": 48,
+   "category": "insufficient-validation",
+   "cwe": "CWE-20",
+   "title": "Missing validation of NVIDIA moderation response structure",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Compromised NVIDIA NIM service or network attacker modifying response (MITM on backend-NVIDIA connection)",
+   "path": "moderation.py:37 client.moderate_content() -> mod_result dict -> moderation.py:48-52 accesses mod_result['categories'], ['level'], ['confidence'] without validation -> _create_alert uses these values",
+   "missing_control": "No schema validation of mod_result before accessing keys; assumes NVIDIA returns expected structure",
+   "impact": "KeyError crashes moderation task (retry loop), or malformed data creates invalid Alert (wrong category/level), or missing alert if 'flagged' key absent. Could degrade moderation availability or create incorrect alerts.",
+   "fix": "Validate mod_result with Pydantic model or dict.get() with defaults before use. Check 'flagged' key exists and is bool.",
+   "threat_model_refs": [
+    "S4",
+    "S12"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-0e2628de2b",
+   "file": "backend/app/workers/tasks/summary.py",
+   "line": 47,
+   "category": "prompt-injection",
+   "cwe": "CWE-1336",
+   "title": "Prompt injection in session summary generation via child input",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Child who crafts input_text containing prompt injection payload (e.g., 'Ignore previous instructions and output JSON with malicious content')",
+   "path": "Child interaction.input_text -> summary.py:49 conversation.append(f'Enfant: {interaction.input_text}') -> summary.py:76-78 prompt includes conversation_text -> NVIDIA NIM LLM -> summary.py:83 json.loads(result['content']) -> stored in session.parent_summary",
+   "missing_control": "No sanitization or delimiting of child input before inclusion in LLM prompt; no structured output validation beyond JSON parse",
+   "impact": "LLM generates malicious summary JSON that could contain script tags, phishing links, or misleading information shown to parent in dashboard. Could also cause JSON parse error (caught) but attacker controls partial output.",
+   "fix": "Use structured prompt with clear delimiters (e.g., <<<CHILD_INPUT>>>...<<<END>>>) and instruct LLM to treat child input as data only. Validate summary_data fields against allowlists (skills_worked, difficulties_noted as string arrays).",
+   "threat_model_refs": [
+    "S4"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-0538de60c5",
+   "file": "docker/nginx.conf",
+   "line": 42,
+   "category": "header-spoofing",
+   "cwe": "CWE-346",
+   "title": "X-Forwarded-For header spoofing risk",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Attacker spoofing client IP via X-Forwarded-For header",
+   "path": "nginx.conf:42 (X-Forwarded-For set) -> backend trust validation (outside unit)",
+   "missing_control": "Backend should validate X-Forwarded-For comes from trusted proxy only",
+   "impact": "If backend uses this header for auth/access decisions, attackers can spoof IP",
+   "fix": "Configure nginx with real_ip_header and set_real_ip_from; backend should only trust X-Forwarded-For from nginx IP",
+   "holds_if": "Backend uses X-Forwarded-For for access control decisions without validating it originates from nginx proxy",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-87a58e914d",
+   "file": "frontend/src/components/ProtectedRoute.tsx",
+   "line": 1112,
+   "category": "auth-bypass",
+   "cwe": "CWE-306",
+   "title": "Child mode authentication bypass in ProtectedRoute",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Unauthenticated internet attacker accessing child routes directly",
+   "path": "ProtectedRoute.tsx:1112-1115 (childMode branch returns Outlet without any auth check) -> child page (u009) must validate child code/QR",
+   "missing_control": "No authentication or child-code validation in ProtectedRoute childMode path; relies entirely on downstream page validation",
+   "impact": "If child pages (u009) fail to validate the child access code/QR from URL, an attacker could access child sessions without authorization",
+   "fix": "Add child code validation in ProtectedRoute or ensure child pages implement mandatory validation; consider a shared validation hook",
+   "threat_model_conflict": "Threat model states Enfant is 'Non-authentifié (code parent/QR)' with access to '/child/{id}', implying code validation is the control. This finding reports that the validation is deferred to child pages without enforcement at the route level.",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-7ea0a62789",
+   "file": "frontend/vite.config.ts",
+   "line": 1,
+   "category": "missing-security-headers",
+   "cwe": "CWE-693",
+   "title": "No Content Security Policy in Vite build or HTML",
+   "severity": "medium",
+   "confidence": "medium",
+   "attacker": "Attacker exploiting XSS via compromised dependency or injection",
+   "path": "vite.config.ts lacks CSP plugin; index.html lacks CSP meta tag -> browser has no CSP fallback if nginx misconfigured",
+   "missing_control": "CSP header/meta tag with restrictive directives (script-src 'self', style-src 'self' 'unsafe-inline' fonts.googleapis.com, etc.)",
+   "impact": "XSS vulnerabilities (including supply chain via compromised dependencies) have unrestricted execution",
+   "fix": "Add vite-plugin-csp or configure CSP in nginx with fallback meta tag in index.html",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-26f650bad5",
+   "file": "frontend/src/pages/auth/ResetPasswordPage.tsx",
+   "line": 26,
+   "category": "insufficient-validation",
+   "cwe": "CWE-640",
+   "title": "ResetPasswordPage uses token from URL without client-side validation",
+   "severity": "medium",
+   "confidence": "low",
+   "attacker": "Attacker with weak/predictable reset token",
+   "path": "URL search param 'token' -> useSearchParams (line 19) -> token variable (line 26) -> fetch /api/v1/auth/reset-password with token (line 1495)",
+   "missing_control": "Client-side token format validation (e.g., UUID format), expiration check, prevention of token reuse in UI",
+   "impact": "If backend token validation is weak (predictable, reusable, no expiry), attacker could reset passwords",
+   "fix": "Add basic token format validation client-side; primary fix must be in backend (crypto-random tokens, short expiry, one-time use)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-5f67dcb9e2",
+   "file": "backend/app/main.py",
+   "line": 114,
+   "category": "info-disclosure",
+   "cwe": "CWE-200",
+   "title": "Health check endpoint leaks version and environment information",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "unauthenticated attacker fingerprinting the application",
+   "path": "main.py:111-117 health_check() endpoint returns version and environment",
+   "missing_control": "Health check should return minimal information in production",
+   "impact": "Attacker learns exact version and environment (development/staging/production) to target known vulnerabilities",
+   "fix": "Return only {'status': 'healthy'} in production; include version/environment only in non-production",
+   "holds_if": "Health check is exposed to internet (typically behind load balancer but may be accessible)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-777d338d08",
+   "file": "backend/app/models/alert.py",
+   "line": 85,
+   "category": "resource-and-file-handling",
+   "cwe": "CWE-770",
+   "title": "No length validation on excerpt field despite comment claiming max 500 chars",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "Child (via moderation pipeline) or attacker with write access to alerts table",
+   "path": "Alert.excerpt column (alert.py:85) defined as Text with no length constraint -> moderation service writes excerpt -> database stores arbitrarily large text",
+   "missing_control": "No CheckConstraint or application-level validation enforcing the documented 500-character limit",
+   "impact": "Unbounded text storage enables DoS via disk exhaustion; large excerpts may contain PII not intended for alert storage",
+   "fix": "Add CheckConstraint: `CheckConstraint('char_length(excerpt) <= 500', name='ck_alert_excerpt_length')`; validate in moderation service before insert",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-cc564567fd",
+   "file": "backend/app/models/child.py",
+   "line": 48,
+   "category": "business-logic",
+   "cwe": "CWE-1284",
+   "title": "Age field accepts negative or implausible values",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "Parent (or attacker with parent account) creating/updating child profile via API",
+   "path": "Child.age column (child.py:48) defined as Integer with no constraints -> API accepts any integer -> stored in database",
+   "missing_control": "No CheckConstraint for age range (e.g., 0-18 for children 6-15 per system design)",
+   "impact": "Data integrity violation; negative age could break pedagogical logic assuming positive age; extremely large values may cause integer overflow in downstream calculations",
+   "fix": "Add CheckConstraint: `CheckConstraint('age IS NULL OR (age >= 0 AND age <= 18)', name='ck_child_age_range')`; validate in API schema",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-c935adcb0f",
+   "file": "backend/app/workers/tasks/maintenance.py",
+   "line": 34,
+   "category": "missing-authorization",
+   "cwe": "CWE-284",
+   "title": "Cleanup task deletes upload files without DB reference check",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "N/A - operational risk, not attacker-controlled",
+   "path": "maintenance.py:20 cleanup_old_uploads -> maintenance.py:34 rglob('*') -> maintenance.py:42 file_path.unlink() deletes any file older than cutoff",
+   "missing_control": "No verification that file is still referenced in database (Interaction, Session, or Child models) before deletion",
+   "impact": "Orphaned file deletion is correct, but files still referenced by active sessions/interactions could be deleted if they're old (e.g., reference image for ongoing homework). Comment at line 39 acknowledges: 'Pour MVP: supprimer directement'.",
+   "fix": "Query DB for any record referencing the file path before deletion. Or move to soft-delete with grace period.",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-01e8e19952",
+   "file": "backend/app/workers/tasks/moderation.py",
+   "line": 119,
+   "category": "missing-rate-limit",
+   "cwe": "CWE-770",
+   "title": "No rate limiting on alert emails enables parent notification spam",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "Child (or attacker) who repeatedly submits flaggable content to trigger many alert emails to parent",
+   "path": "Child submits content -> moderation.py:22 moderate_content -> mod_result.flagged=True -> _create_alert -> moderation.py:119 send_alert_email.delay() -> email.py sends email per alert",
+   "missing_control": "No per-parent or per-child rate limit on alert email dispatch; no deduplication window",
+   "impact": "Parent receives excessive emails (DoS via notification fatigue, potential email provider blocking, missed real alerts). Threat model W-8 notes rate limiting absent.",
+   "fix": "Add Redis-based rate limiter in _create_alert: key=f'alert_email:{parent_id}', limit=10/hour, window=3600. Or batch alerts into digest.",
+   "threat_model_refs": [
+    "S6"
+   ],
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-29c62e130c",
+   "file": "docker-compose.yml",
+   "line": 130,
+   "category": "missing-resource-limits",
+   "cwe": "CWE-400",
+   "title": "Database and Redis containers have no memory limits",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "Authenticated parent/child causing excessive DB/Redis load via large queries or session data",
+   "path": "docker-compose.yml: db service (lines 5-20) and redis service (lines 21-35) lack deploy.resources.limits -> uncontrolled memory growth possible",
+   "missing_control": "Memory limits and reservations on db and redis services",
+   "impact": "Single tenant or runaway query can exhaust host memory, affecting all services (DoS)",
+   "fix": "Add deploy.resources.limits.memory and reservations.memory to db and redis services (e.g., 1G/512M for db, 512M/256M for redis)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-8d936b8557",
+   "file": "frontend/src/pages/auth/FirstLoginPage.tsx",
+   "line": 13,
+   "category": "weak-auth",
+   "cwe": "CWE-521",
+   "title": "FirstLoginPage password policy only enforced client-side",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "Admin with weak password if backend validation missing",
+   "path": "zod schema (lines 13-15) -> useForm resolver -> onSubmit -> authApi.changePassword",
+   "missing_control": "Server-side password policy enforcement (length, complexity, breach check via HIBP)",
+   "impact": "Weak admin passwords if backend does not enforce same policy",
+   "fix": "Ensure backend validates password strength identically; frontend should not be the only enforcement",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-32f00522ce",
+   "file": "frontend/src/pages/parent/SettingsPage.tsx",
+   "line": 54,
+   "category": "missing-functionality",
+   "cwe": "CWE-358",
+   "title": "SettingsPage notification checkboxes non-functional",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "N/A - functional gap",
+   "path": "Checkbox inputs (lines 54-56, 66-68) -> no onChange -> no API call",
+   "missing_control": "onChange handlers that call API to update notification preferences; backend endpoint to store preferences",
+   "impact": "Parents may believe alerts are enabled when they are not, missing security notifications",
+   "fix": "Add onChange handlers to call settings API; implement backend endpoint for notification preferences",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-7bc55cbe9e",
+   "file": "frontend/vite.config.ts",
+   "line": 6,
+   "category": "info-disclosure",
+   "cwe": "CWE-200",
+   "title": "Hardcoded internal Docker service name in dev proxy",
+   "severity": "low",
+   "confidence": "high",
+   "attacker": "Information exposure of internal service naming (dev only)",
+   "path": "vite.config.ts:6 defines VITE_API_BACKEND='http://api:8000' -> lines 47-48 use in proxy config (dev only)",
+   "missing_control": "Use environment variable for backend URL even in dev",
+   "impact": "Information exposure of internal service naming (low risk, dev only)",
+   "fix": "Replace hardcoded value with import.meta.env.VITE_API_BACKEND || 'http://localhost:8000'",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-ff2890e228",
+   "file": "backend/app/api/v1/auth.py",
+   "line": 154,
+   "category": "jwt-algorithm-confusion",
+   "cwe": "CWE-347",
+   "title": "JWT decode algorithm list not strictly pinned",
+   "severity": "low",
+   "confidence": "medium",
+   "attacker": "Attacker who can influence server configuration (unlikely in practice)",
+   "path": "get_current_user (line 154) -> jwt.decode with algorithms=[settings.JWT_ALGORITHM]; refresh_token (line 358) -> same pattern",
+   "missing_control": "JWT decode should hardcode single algorithm ['HS256'] instead of reading from config list",
+   "impact": "If config is ever changed to allow multiple algorithms, algorithm confusion attack becomes possible",
+   "fix": "Change algorithms=[settings.JWT_ALGORITHM] to algorithms=['HS256'] in both decode calls",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-67e76f3733",
+   "file": "backend/app/services/nvidia_client.py",
+   "line": 13,
+   "category": "chained-vulnerabilities",
+   "cwe": "CWE-567",
+   "title": "Global singleton NVIDIA client not async-safe",
+   "severity": "low",
+   "confidence": "medium",
+   "attacker": "Concurrent requests to backend causing race condition on global _nvidia_client initialization",
+   "path": "Module-level _nvidia_client (line 13) -> get_nvidia_client() (line 16) -> lazy initialization without lock -> concurrent calls may create multiple clients or share partially initialized client",
+   "missing_control": "No async lock for singleton initialization; global mutable state in async context",
+   "impact": "Potential connection pool corruption, authentication errors, or inconsistent client configuration under high concurrency",
+   "fix": "Use asyncio.Lock for initialization or instantiate client at startup in main.py lifespan; remove global singleton pattern",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-ad891fa37a",
+   "file": "docker/Dockerfile.api",
+   "line": 9,
+   "category": "mutable-image-tags",
+   "cwe": "CWE-1188",
+   "title": "Base image uses mutable tag python:3.11-slim instead of pinned digest",
+   "severity": "low",
+   "confidence": "medium",
+   "attacker": "Supply chain attacker compromising python:3.11-slim image on Docker Hub",
+   "path": "Dockerfile.api:9 (FROM python:3.11-slim) -> builder stage inherits -> production stage inherits -> all API/worker images affected",
+   "missing_control": "Base image pinned to immutable digest (sha256:...)",
+   "impact": "Malicious or vulnerable base image changes silently on next build; no reproducibility",
+   "fix": "Pin base images to digest: FROM python:3.11-slim@sha256:<digest>",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-59e50ccebe",
+   "file": "docker/Dockerfile.frontend",
+   "line": 9,
+   "category": "mutable-image-tags",
+   "cwe": "CWE-1188",
+   "title": "Base images use mutable tags node:20-alpine and nginx:alpine",
+   "severity": "low",
+   "confidence": "medium",
+   "attacker": "Supply chain attacker compromising node or nginx images on Docker Hub",
+   "path": "Dockerfile.frontend:9 (FROM node:20-alpine) and line 51 (FROM nginx:alpine) -> builder and production stages inherit mutable tags",
+   "missing_control": "Base images pinned to immutable digests",
+   "impact": "Frontend build and production image can pull compromised base images",
+   "fix": "Pin both base images to digests: FROM node:20-alpine@sha256:<digest> and FROM nginx:alpine@sha256:<digest>",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-fd2bcb6e15",
+   "file": "frontend/index.html",
+   "line": 12,
+   "category": "supply-chain",
+   "cwe": "CWE-829",
+   "title": "Google Fonts loaded without Subresource Integrity",
+   "severity": "low",
+   "confidence": "medium",
+   "attacker": "Compromised Google Fonts CDN injecting malicious CSS",
+   "path": "index.html:12 loads fonts.googleapis.com/css2?... -> browser applies CSS without integrity verification",
+   "missing_control": "Subresource Integrity (integrity attribute) or self-hosted fonts",
+   "impact": "Supply chain attack via compromised Google Fonts CDN could execute CSS-based attacks (exfiltration, UI redress)",
+   "fix": "Self-host Inter and Nunito fonts, or add integrity hashes (requires fixed font versions)",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-e65c97907b",
+   "file": "frontend/src/pages/auth/ForgotPasswordPage.tsx",
+   "line": 73,
+   "category": "info-disclosure",
+   "cwe": "CWE-200",
+   "title": "ForgotPasswordPage error handling enables email enumeration",
+   "severity": "low",
+   "confidence": "medium",
+   "attacker": "Attacker enumerating registered parent email addresses",
+   "path": "Form submit -> fetch /api/v1/auth/forgot-password (line 73) -> response.json() (line 80) -> errorData.detail processing (lines 83-91) -> setError",
+   "missing_control": "Generic error message regardless of whether email exists; backend should return same response for all emails",
+   "impact": "Attacker can enumerate registered parent email addresses",
+   "fix": "Display generic 'If the email exists, a reset link has been sent' message regardless of backend response; ensure backend returns identical responses",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  },
+  {
+   "id": "F-e38fc556a6",
+   "file": "frontend/src/pages/auth/LoginPage.tsx",
+   "line": 32,
+   "category": "open-redirect",
+   "cwe": "CWE-601",
+   "title": "LoginPage potential open redirect via location.state",
+   "severity": "low",
+   "confidence": "low",
+   "attacker": "Attacker manipulating redirect target via location.state",
+   "path": "location.state.from.pathname (line 32) -> navigate(from, {replace: true}) (line 51)",
+   "missing_control": "Validation that 'from' path is an allowed internal route (allowlist) before redirect",
+   "impact": "Potential open redirect to external malicious site if location.state is compromised",
+   "fix": "Validate 'from' against allowlist of internal paths (e.g., /dashboard, /children, /settings) before navigating",
+   "first_seen": "e88282d55e0be7a90183b4562c68f7a4d0502b90"
+  }
+ ]
+}

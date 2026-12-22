@@ -1,0 +1,1128 @@
+{
+ "version": 1,
+ "skill_version": "095116d14429",
+ "commit": "e88282d55e0be7a90183b4562c68f7a4d0502b90",
+ "scope": [],
+ "scope_source": "option",
+ "file_source": "git",
+ "symlinks": {
+  "accepted": true,
+  "skipped": false,
+  "links": []
+ },
+ "threat_model": {
+  "path": "THREAT-MODEL.md",
+  "sha256": "b397430d60dc4d6eaadbb474517a3a7f95c9e319b951adaa1455d9663dacac7a",
+  "surfaces": 0,
+  "unmatched_paths": []
+ },
+ "limits": {
+  "max_files": 12,
+  "max_bytes": 96000,
+  "budget": 12
+ },
+ "baseline": null,
+ "units": [
+  {
+   "id": "u001",
+   "files": [
+    ".env.example",
+    "docker-compose.gpu.yml",
+    "docker-compose.override.yml",
+    "docker-compose.yml",
+    ".github/copilot-instructions.md",
+    ".github/dependabot.yml",
+    ".github/workflows/ci.yml",
+    ".planning/config.json",
+    "backend/alembic.ini",
+    "backend/pytest.ini",
+    "backend/requirements-dev.txt",
+    "backend/requirements.txt"
+   ],
+   "bytes": 28403,
+   "lines": 967,
+   "packet": "packets/u001.md",
+   "companions": [
+    {
+     "file": "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md",
+     "score": 23,
+     "words": [
+      "timeout 16",
+      "retries 8",
+      "limit 4"
+     ],
+     "sections": [
+      "Failure and recovery attack classes"
+     ],
+     "more": []
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Log record structure"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u002",
+   "files": [
+    "backend/alembic/env.py",
+    "backend/alembic/versions/20261218_225000_initial_schema.py",
+    "backend/alembic/versions/20261219_000000_add_must_change_password_to_user.py",
+    "backend/alembic/versions/20261220_143000_add_reset_token_to_user.py",
+    "backend/app/__init__.py",
+    "backend/app/bootstrap.py",
+    "backend/app/config.py",
+    "backend/app/database.py",
+    "backend/app/main.py",
+    "backend/app/api/__init__.py"
+   ],
+   "bytes": 34712,
+   "lines": 891,
+   "packet": "packets/u002.md",
+   "companions": [
+    {
+     "file": "WEB-PROTOCOL-AND-AUTH.md",
+     "score": 24,
+     "words": [
+      "session 32",
+      "password 10",
+      "jwt 4"
+     ],
+     "sections": [
+      "Authentication-coverage attack classes"
+     ],
+     "more": [
+      "Replayable credential rotation and verifier caches"
+     ]
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Mail, outbound header, and line-protocol writers",
+      "Mode flags as security gates"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u003",
+   "files": [
+    "backend/app/api/v1/__init__.py",
+    "backend/app/api/v1/alerts.py",
+    "backend/app/api/v1/auth.py",
+    "backend/app/api/v1/children.py",
+    "backend/app/api/v1/dashboard.py",
+    "backend/app/api/v1/interactions.py",
+    "backend/app/api/v1/sessions.py",
+    "backend/app/middleware/__init__.py",
+    "backend/app/middleware/correlation.py",
+    "backend/app/middleware/logging.py"
+   ],
+   "bytes": 46336,
+   "lines": 1402,
+   "packet": "packets/u003.md",
+   "companions": [
+    {
+     "file": "WEB-PROTOCOL-AND-AUTH.md",
+     "score": 49,
+     "words": [
+      "session 169",
+      "password 22",
+      "jwt 16"
+     ],
+     "sections": [
+      "Federated-identity attack classes"
+     ],
+     "more": [
+      "Password set and verify path consistency"
+     ]
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Mail, outbound header, and line-protocol writers",
+      "Access control: field-level authorization of sent data"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u004",
+   "files": [
+    "backend/app/models/__init__.py",
+    "backend/app/models/alert.py",
+    "backend/app/models/child.py",
+    "backend/app/models/interaction.py",
+    "backend/app/models/progression.py",
+    "backend/app/models/session.py",
+    "backend/app/models/user.py",
+    "backend/app/prompts/few_shot.yaml",
+    "backend/app/prompts/system_prompt.txt",
+    "backend/app/services/__init__.py",
+    "backend/app/services/nvidia_client.py",
+    "backend/app/services/pedagogical_agent.py"
+   ],
+   "bytes": 38865,
+   "lines": 1013,
+   "packet": "packets/u004.md",
+   "companions": [
+    {
+     "file": "AI-AND-LLM.md",
+     "score": 32,
+     "words": [
+      "system_prompt 7",
+      "llm 6",
+      "prompt 4"
+     ],
+     "sections": [
+      "Output and disclosure attack classes"
+     ],
+     "more": [
+      "Provider adapters and history compaction",
+      "Filter and policy path parity"
+     ]
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Outbound message limits and consent",
+      "Access control: field-level authorization of sent data"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u005",
+   "files": [
+    "backend/app/workers/__init__.py",
+    "backend/app/workers/celery_app.py",
+    "backend/app/workers/tasks/__init__.py",
+    "backend/app/workers/tasks/email.py",
+    "backend/app/workers/tasks/maintenance.py",
+    "backend/app/workers/tasks/moderation.py",
+    "backend/app/workers/tasks/ocr.py",
+    "backend/app/workers/tasks/progress.py",
+    "backend/app/workers/tasks/stt.py",
+    "backend/app/workers/tasks/summary.py"
+   ],
+   "bytes": 32829,
+   "lines": 972,
+   "packet": "packets/u005.md",
+   "companions": [
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Option injection in argument vectors",
+      "Command strings passed to a shell"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u006",
+   "files": [
+    "docker/Dockerfile.api",
+    "docker/Dockerfile.api.dev",
+    "docker/Dockerfile.frontend",
+    "docker/Dockerfile.worker-heavy",
+    "docker/nginx.conf",
+    "docker/init-db/01-init-extensions.sql"
+   ],
+   "bytes": 11333,
+   "lines": 360,
+   "packet": "packets/u006.md",
+   "companions": [
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Scheme, handler, port, and socket selection",
+      "Uniform cryptographic failure and compression"
+     ]
+    }
+   ],
+   "frameworks": [
+    {
+     "framework": "nginx",
+     "files": [
+      "docker/nginx.conf"
+     ],
+     "defaults": 5
+    }
+   ]
+  },
+  {
+   "id": "u007",
+   "files": [
+    "frontend/index.html",
+    "frontend/package.json",
+    "frontend/playwright.config.ts",
+    "frontend/postcss.config.js",
+    "frontend/tailwind.config.js",
+    "frontend/tsconfig.json",
+    "frontend/tsconfig.node.json",
+    "frontend/vite.config.ts",
+    "frontend/src/App.tsx",
+    "frontend/src/main.tsx"
+   ],
+   "bytes": 10053,
+   "lines": 328,
+   "packet": "packets/u007.md",
+   "companions": [
+    {
+     "file": "CLIENT-SIDE.md",
+     "score": 16,
+     "words": [
+      "serviceworker 2",
+      "document. 1",
+      "window. 1"
+     ],
+     "sections": [
+      "UI-redress and navigation attack classes",
+      "Cross-origin messaging and network attack classes"
+     ],
+     "more": [
+      "Extension message and permission authority"
+     ]
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Mode flags as security gates",
+      "Derived fetches of renderers and importers"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u008",
+   "files": [
+    "frontend/src/components/ChildCard.tsx",
+    "frontend/src/components/ChildForm.tsx",
+    "frontend/src/components/Layout.tsx",
+    "frontend/src/components/ProtectedRoute.tsx",
+    "frontend/src/contexts/AuthContext.tsx",
+    "frontend/src/contexts/ChildrenContext.tsx",
+    "frontend/src/hooks/useAuthStorage.ts",
+    "frontend/src/hooks/usePasswordValidation.ts"
+   ],
+   "bytes": 29713,
+   "lines": 879,
+   "packet": "packets/u008.md",
+   "companions": [
+    {
+     "file": "WEB-PROTOCOL-AND-AUTH.md",
+     "score": 40,
+     "words": [
+      "password 15",
+      "login 13",
+      "logout 8"
+     ],
+     "sections": [
+      "Browser-session attack classes"
+     ],
+     "more": [
+      "Server-generated redirect target",
+      "Server-side fetch behind a browser action"
+     ]
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Access control: field-level authorization of sent data"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u009",
+   "files": [
+    "frontend/src/pages/auth/FirstLoginPage.tsx",
+    "frontend/src/pages/auth/ForgotPasswordPage.tsx",
+    "frontend/src/pages/auth/LoginPage.tsx",
+    "frontend/src/pages/auth/RegisterPage.tsx",
+    "frontend/src/pages/auth/ResetPasswordPage.tsx",
+    "frontend/src/pages/child/HomePage.tsx",
+    "frontend/src/pages/child/SessionPage.tsx",
+    "frontend/src/pages/parent/AlertsPage.tsx",
+    "frontend/src/pages/parent/ChildrenPage.tsx",
+    "frontend/src/pages/parent/Dashboard.tsx",
+    "frontend/src/pages/parent/ProgressPage.tsx",
+    "frontend/src/pages/parent/SettingsPage.tsx"
+   ],
+   "bytes": 94089,
+   "lines": 2486,
+   "packet": "packets/u009.md",
+   "companions": [
+    {
+     "file": "WEB-PROTOCOL-AND-AUTH.md",
+     "score": 48,
+     "words": [
+      "session 71",
+      "password 64",
+      "login 30"
+     ],
+     "sections": [
+      "Browser-session attack classes"
+     ],
+     "more": [
+      "Server-side fetch behind a browser action",
+      "Server-generated redirect target"
+     ]
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Mail, outbound header, and line-protocol writers",
+      "Approved address is the connected address"
+     ]
+    }
+   ],
+   "frameworks": []
+  },
+  {
+   "id": "u010",
+   "files": [
+    "frontend/src/services/api.ts",
+    "frontend/src/types/index.ts",
+    "frontend/src/utils/passwordStrength.ts"
+   ],
+   "bytes": 15471,
+   "lines": 532,
+   "packet": "packets/u010.md",
+   "companions": [
+    {
+     "file": "WEB-PROTOCOL-AND-AUTH.md",
+     "score": 23,
+     "words": [
+      "session 27",
+      "password 19",
+      "login 4"
+     ],
+     "sections": [
+      "Browser-session attack classes"
+     ],
+     "more": []
+    },
+    {
+     "file": "ATTACK-CLASSES.md",
+     "more": [
+      "Mail, outbound header, and line-protocol writers",
+      "Outbound message limits and consent"
+     ]
+    }
+   ],
+   "frameworks": []
+  }
+ ],
+ "files": {
+  ".env.example": {
+   "blob": "1d14d0ee758a89032fb84e7b04b806f309d95f65",
+   "bytes": 1788,
+   "lines": 55,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "docker-compose.gpu.yml": {
+   "blob": "490882912bef201915198956a014aa9ed3235b6a",
+   "bytes": 1442,
+   "lines": 55,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "docker-compose.override.yml": {
+   "blob": "aecc82202ddd130f1c66274ce70bc0fec46bf094",
+   "bytes": 1060,
+   "lines": 41,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "docker-compose.yml": {
+   "blob": "409447df8c51fa088c6d553dcd06e0fa2f80bb78",
+   "bytes": 5829,
+   "lines": 193,
+   "kind": "config",
+   "unit": "u001"
+  },
+  ".github/copilot-instructions.md": {
+   "blob": "ac8a861358aa0a7eeabd71516ea0d4fca8249631",
+   "bytes": 947,
+   "lines": 16,
+   "kind": "config",
+   "unit": "u001"
+  },
+  ".github/dependabot.yml": {
+   "blob": "437756a1204d581c1ff63c79ea76d68ba558f570",
+   "bytes": 274,
+   "lines": 13,
+   "kind": "config",
+   "unit": "u001"
+  },
+  ".github/workflows/ci.yml": {
+   "blob": "4b869be3bd97704636ef62334a3957884c9f6a15",
+   "bytes": 13754,
+   "lines": 436,
+   "kind": "config",
+   "unit": "u001"
+  },
+  ".planning/config.json": {
+   "blob": "81d612c5f83d08ce6eded4990b877b86e5d76eae",
+   "bytes": 884,
+   "lines": 31,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "backend/alembic.ini": {
+   "blob": "cd3674417f6b22538cc34e71879243e45fa3cbab",
+   "bytes": 838,
+   "lines": 47,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "backend/pytest.ini": {
+   "blob": "0613001b20a3db6c2fd7a32c5abe46d555f9927f",
+   "bytes": 50,
+   "lines": 3,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "backend/requirements-dev.txt": {
+   "blob": "cca15ea9cbdc6fa1e654b272cc5e1b79c6a245ae",
+   "bytes": 471,
+   "lines": 25,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "backend/requirements.txt": {
+   "blob": "8b4484dd38d9c252a662fa64f585c687bb8f12a2",
+   "bytes": 1066,
+   "lines": 52,
+   "kind": "config",
+   "unit": "u001"
+  },
+  "backend/alembic/env.py": {
+   "blob": "3cd0fcdba669ba58fb79cdea6fa22f277ff33feb",
+   "bytes": 2378,
+   "lines": 86,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/alembic/versions/20261218_225000_initial_schema.py": {
+   "blob": "443832c31647fbf4691927c1e74026e70139660d",
+   "bytes": 13520,
+   "lines": 261,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/alembic/versions/20261219_000000_add_must_change_password_to_user.py": {
+   "blob": "7f1763766213ad9721471bbcd132adf18baf7f33",
+   "bytes": 571,
+   "lines": 23,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/alembic/versions/20261220_143000_add_reset_token_to_user.py": {
+   "blob": "206a0cc8d2a8d19a668c5858413e12d379e5dbbb",
+   "bytes": 696,
+   "lines": 25,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/__init__.py": {
+   "blob": "858bf72db874411e08108199630ba1f8b54508c3",
+   "bytes": 30,
+   "lines": 1,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/bootstrap.py": {
+   "blob": "4a972ef2d632b91f5186f68ac813ff41a65112ef",
+   "bytes": 3489,
+   "lines": 101,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/config.py": {
+   "blob": "b5cfca2413328e6031c41d163d0baa8f07fb0c43",
+   "bytes": 7323,
+   "lines": 174,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/database.py": {
+   "blob": "df7e02bbdcb9f10cd4a9f12f5ea0eddf709a5db8",
+   "bytes": 2144,
+   "lines": 76,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/main.py": {
+   "blob": "248c7324e149b1a20aba3bd24da14b93c3cb7dcc",
+   "bytes": 4548,
+   "lines": 143,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/api/__init__.py": {
+   "blob": "1f4e9fd217fb431ee4123b9bd859e309082bb580",
+   "bytes": 13,
+   "lines": 1,
+   "kind": "code",
+   "unit": "u002"
+  },
+  "backend/app/api/v1/__init__.py": {
+   "blob": "4427aac471d0ad5f810ace81ea895047c0e03f39",
+   "bytes": 699,
+   "lines": 16,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/alerts.py": {
+   "blob": "61fdfaa0e594524084e6c51ec35fe8d82b7ad397",
+   "bytes": 5542,
+   "lines": 183,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/auth.py": {
+   "blob": "f430e31198d71467b1867cb092d650260dae56ac",
+   "bytes": 13788,
+   "lines": 401,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/children.py": {
+   "blob": "1f13522ca23ffac515c0fa7446be71d231f71299",
+   "bytes": 5355,
+   "lines": 170,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/dashboard.py": {
+   "blob": "48a84e6702f54aadb1f08b638a6683ec2d4d17cf",
+   "bytes": 4702,
+   "lines": 133,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/interactions.py": {
+   "blob": "292649601e3607663fcb4e33eb72c5843ddd19d2",
+   "bytes": 6056,
+   "lines": 181,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/api/v1/sessions.py": {
+   "blob": "9b09044f10c7cbc2765cc47076b727500a065a76",
+   "bytes": 7205,
+   "lines": 227,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/middleware/__init__.py": {
+   "blob": "9a7ef89c79b20fe1627cbbcc0e89f15e39cf3c9f",
+   "bytes": 20,
+   "lines": 1,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/middleware/correlation.py": {
+   "blob": "96ff4cbd5d00f1caa4a6c9e1633b0c0ad2367eb4",
+   "bytes": 1020,
+   "lines": 30,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/middleware/logging.py": {
+   "blob": "687be3f2ec913374cd1d90995762b210d0a49008",
+   "bytes": 1949,
+   "lines": 60,
+   "kind": "code",
+   "unit": "u003"
+  },
+  "backend/app/models/__init__.py": {
+   "blob": "c89f2f2ce7b8fafd589ffffc2ca46665bb0b4c3b",
+   "bytes": 429,
+   "lines": 18,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/models/alert.py": {
+   "blob": "85a21db00a20bc1a96f2616c601fcdbd52a55f32",
+   "bytes": 4258,
+   "lines": 119,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/models/child.py": {
+   "blob": "7e1e073d2109341159bdac7b75fc36d47e788d37",
+   "bytes": 3103,
+   "lines": 89,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/models/interaction.py": {
+   "blob": "db9b1a3c950c04e504dd7628254a76f871fa593e",
+   "bytes": 3361,
+   "lines": 84,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/models/progression.py": {
+   "blob": "01a3f85e353d8d3873146a5010904892031a6d6e",
+   "bytes": 3150,
+   "lines": 84,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/models/session.py": {
+   "blob": "ae2d3787d902e45af0e3b6c2368a1f5d403fea24",
+   "bytes": 3199,
+   "lines": 91,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/models/user.py": {
+   "blob": "ca4d5276e49ec08f96dedb5029c2207d922b3057",
+   "bytes": 2535,
+   "lines": 56,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/prompts/few_shot.yaml": {
+   "blob": "eaefd6e0fc23e87ef3832d4012563c1c580fdaba",
+   "bytes": 2920,
+   "lines": 70,
+   "kind": "config",
+   "unit": "u004"
+  },
+  "backend/app/prompts/system_prompt.txt": {
+   "blob": "ba1fbf801b680b0b78e9057c3402c99341f7aedb",
+   "bytes": 2437,
+   "lines": 45,
+   "kind": "config",
+   "unit": "u004"
+  },
+  "backend/app/services/__init__.py": {
+   "blob": "dd3b0fe6f9a0a4ac9f8757a9a14cb94d243bb4c8",
+   "bytes": 18,
+   "lines": 1,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/services/nvidia_client.py": {
+   "blob": "a539095a65f37ff0eaeadcd1d7e738ea624bdb7f",
+   "bytes": 4953,
+   "lines": 147,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/services/pedagogical_agent.py": {
+   "blob": "bc8365472c5a43d62c3eb140c787092f6590e7af",
+   "bytes": 8502,
+   "lines": 209,
+   "kind": "code",
+   "unit": "u004"
+  },
+  "backend/app/workers/__init__.py": {
+   "blob": "4aaa692abb71d0c709a08ed2fa3539a7f18cc2d2",
+   "bytes": 17,
+   "lines": 1,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/celery_app.py": {
+   "blob": "fb32d1908e802b1d804d5282c8111cd285a95fbc",
+   "bytes": 2373,
+   "lines": 78,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/__init__.py": {
+   "blob": "91d1d2bf5306b8f761dd0bacc63c73a899c57f66",
+   "bytes": 15,
+   "lines": 1,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/email.py": {
+   "blob": "f0c837114587283557c1521f203a6eaf546a99ca",
+   "bytes": 6862,
+   "lines": 159,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/maintenance.py": {
+   "blob": "3893fafcafe0e85bae3d2a4a40dbef9057f0bb70",
+   "bytes": 3432,
+   "lines": 98,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/moderation.py": {
+   "blob": "2eb491d77dabd194dd142090a0322d7912259b8c",
+   "bytes": 4511,
+   "lines": 137,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/ocr.py": {
+   "blob": "e0f4bb6d26957d3762eb4854e7972c08459c8a61",
+   "bytes": 3919,
+   "lines": 135,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/progress.py": {
+   "blob": "b4429de7402600b9de8527e70eabd1be856532eb",
+   "bytes": 2635,
+   "lines": 77,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/stt.py": {
+   "blob": "821aa2c94d941503b3af35d64079476bce3f012d",
+   "bytes": 5147,
+   "lines": 174,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "backend/app/workers/tasks/summary.py": {
+   "blob": "7c10c90160b39ea1278e7007ba1e2696e6aa0dda",
+   "bytes": 3918,
+   "lines": 112,
+   "kind": "code",
+   "unit": "u005"
+  },
+  "docker/Dockerfile.api": {
+   "blob": "a0dc3c85b2037a4bd8715045b0da2e8a84461fca",
+   "bytes": 5065,
+   "lines": 156,
+   "kind": "config",
+   "unit": "u006"
+  },
+  "docker/Dockerfile.api.dev": {
+   "blob": "e17e121ad7518d2a000e602fc76728646da08591",
+   "bytes": 560,
+   "lines": 24,
+   "kind": "config",
+   "unit": "u006"
+  },
+  "docker/Dockerfile.frontend": {
+   "blob": "e784d9c6c0972e932dae9cd55e6372871c3c68e3",
+   "bytes": 1963,
+   "lines": 69,
+   "kind": "config",
+   "unit": "u006"
+  },
+  "docker/Dockerfile.worker-heavy": {
+   "blob": "4e2fa3bb14cf4c648ad0602875f722a02e471d32",
+   "bytes": 455,
+   "lines": 12,
+   "kind": "config",
+   "unit": "u006"
+  },
+  "docker/nginx.conf": {
+   "blob": "2591f783bce5766f7601a0fccdfe03527ddd7ef2",
+   "bytes": 2803,
+   "lines": 86,
+   "kind": "config",
+   "unit": "u006"
+  },
+  "docker/init-db/01-init-extensions.sql": {
+   "blob": "14d8417ffe6abe5dcafdfc5d186158e9f9ad42be",
+   "bytes": 487,
+   "lines": 13,
+   "kind": "code",
+   "unit": "u006"
+  },
+  "frontend/index.html": {
+   "blob": "88486683a7054657a811f78c13b1a02c131fb832",
+   "bytes": 819,
+   "lines": 18,
+   "kind": "config",
+   "unit": "u007"
+  },
+  "frontend/package.json": {
+   "blob": "114af723afbbebbea9b41a2c12e430476cb19f40",
+   "bytes": 1240,
+   "lines": 43,
+   "kind": "config",
+   "unit": "u007"
+  },
+  "frontend/playwright.config.ts": {
+   "blob": "4bc7f639550025d55bfa678034ca0baa4e784ec1",
+   "bytes": 601,
+   "lines": 25,
+   "kind": "code",
+   "unit": "u007"
+  },
+  "frontend/postcss.config.js": {
+   "blob": "f6b57ef0f18fbaa1b687d088bd0f68620ea9bdb5",
+   "bytes": 84,
+   "lines": 6,
+   "kind": "code",
+   "unit": "u007"
+  },
+  "frontend/tailwind.config.js": {
+   "blob": "9995e1114cfb27e0fe1fbbbf9e9d65bbfb25a29b",
+   "bytes": 1307,
+   "lines": 53,
+   "kind": "code",
+   "unit": "u007"
+  },
+  "frontend/tsconfig.json": {
+   "blob": "004062594c5b0af032e622ea338fabd10a823b6e",
+   "bytes": 650,
+   "lines": 25,
+   "kind": "config",
+   "unit": "u007"
+  },
+  "frontend/tsconfig.node.json": {
+   "blob": "3053b89f01b4029e81d4a697530ce99bd78de357",
+   "bytes": 242,
+   "lines": 11,
+   "kind": "config",
+   "unit": "u007"
+  },
+  "frontend/vite.config.ts": {
+   "blob": "936bedc7892f175bb4d8cda6fa49b2de4dc9f721",
+   "bytes": 1404,
+   "lines": 57,
+   "kind": "code",
+   "unit": "u007"
+  },
+  "frontend/src/App.tsx": {
+   "blob": "d74fb7761699c66a4d52b9b6b4dabc7856cdfb3c",
+   "bytes": 2903,
+   "lines": 62,
+   "kind": "code",
+   "unit": "u007"
+  },
+  "frontend/src/main.tsx": {
+   "blob": "3ba01e77f240da113ac3656d9256dd5437674c74",
+   "bytes": 803,
+   "lines": 28,
+   "kind": "code",
+   "unit": "u007"
+  },
+  "frontend/src/components/ChildCard.tsx": {
+   "blob": "ad971f4c9fe67718549d3ddf1295f9dfe37ca3d8",
+   "bytes": 5958,
+   "lines": 163,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/components/ChildForm.tsx": {
+   "blob": "cdc91a2fbb17380c0b9f3ef788e63550dca17536",
+   "bytes": 2886,
+   "lines": 90,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/components/Layout.tsx": {
+   "blob": "ff7d8d6126d6fb2c9edfd1e636262fbfc717a1e4",
+   "bytes": 9450,
+   "lines": 247,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/components/ProtectedRoute.tsx": {
+   "blob": "bc6363e31cc5a43b96bde6d4a99d7d615398c15f",
+   "bytes": 1517,
+   "lines": 45,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/contexts/AuthContext.tsx": {
+   "blob": "9ba4e3a9d43dba19d1b72aaa519a442bdffa5d24",
+   "bytes": 3139,
+   "lines": 106,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/contexts/ChildrenContext.tsx": {
+   "blob": "cd1a9803ef6a0a17b72f12d1d740c5df3a527f75",
+   "bytes": 2936,
+   "lines": 101,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/hooks/useAuthStorage.ts": {
+   "blob": "867b1e5b5bd786c53401982e503e946ab1d39a04",
+   "bytes": 1641,
+   "lines": 64,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/hooks/usePasswordValidation.ts": {
+   "blob": "57afa7cb9380a379f9b1447b5f8f06919e1b7a00",
+   "bytes": 2186,
+   "lines": 63,
+   "kind": "code",
+   "unit": "u008"
+  },
+  "frontend/src/pages/auth/FirstLoginPage.tsx": {
+   "blob": "9eb72e4768cd2872c7793f019f279c21e031efd2",
+   "bytes": 10888,
+   "lines": 272,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/ForgotPasswordPage.tsx": {
+   "blob": "ee5f6054164693076699b05525ac9b0ef359de26",
+   "bytes": 5764,
+   "lines": 150,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/LoginPage.tsx": {
+   "blob": "d67c4f08c6c7b551aba4efd270d7af594ff9d46e",
+   "bytes": 6032,
+   "lines": 165,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/RegisterPage.tsx": {
+   "blob": "46ad6985887a187cc287418740913ec66430ddaa",
+   "bytes": 9565,
+   "lines": 236,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/auth/ResetPasswordPage.tsx": {
+   "blob": "85073cfde84fd3249f224792b4b92f4a9b20e196",
+   "bytes": 11539,
+   "lines": 280,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/child/HomePage.tsx": {
+   "blob": "f6dd1867a94309e40559f4a12f5423926cf66676",
+   "bytes": 9424,
+   "lines": 216,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/child/SessionPage.tsx": {
+   "blob": "7a05fefb26f3fced62c2615ba2a8d7f69dbaa270",
+   "bytes": 16773,
+   "lines": 445,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/AlertsPage.tsx": {
+   "blob": "b483c40a474ba0d35f911726863c44fa67e749ad",
+   "bytes": 874,
+   "lines": 27,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/ChildrenPage.tsx": {
+   "blob": "2503dbd9e9cb39e2b694d74f794ab5429cdb2e98",
+   "bytes": 5585,
+   "lines": 171,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/Dashboard.tsx": {
+   "blob": "1ec296c0ee387606d1618953b5df50ffa819bd89",
+   "bytes": 13998,
+   "lines": 422,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/ProgressPage.tsx": {
+   "blob": "7aaed6e142d74346b17885ad94cc13e39e3e52e5",
+   "bytes": 872,
+   "lines": 27,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/pages/parent/SettingsPage.tsx": {
+   "blob": "a53fee86d542a292efd0caa9e9e9bbb4937c73c7",
+   "bytes": 2775,
+   "lines": 75,
+   "kind": "code",
+   "unit": "u009"
+  },
+  "frontend/src/services/api.ts": {
+   "blob": "eb566e0d9173e005223684f87ceff5496cb7883e",
+   "bytes": 8525,
+   "lines": 282,
+   "kind": "code",
+   "unit": "u010"
+  },
+  "frontend/src/types/index.ts": {
+   "blob": "d1ae768d50810d87f67191ad0d3a98c58339f616",
+   "bytes": 4511,
+   "lines": 184,
+   "kind": "code",
+   "unit": "u010"
+  },
+  "frontend/src/utils/passwordStrength.ts": {
+   "blob": "17bd7e27c2a6b5e8737cb4cac22c68b5b181aaec",
+   "bytes": 2435,
+   "lines": 66,
+   "kind": "code",
+   "unit": "u010"
+  }
+ },
+ "skipped": {
+  "not code": {
+   "count": 3,
+   "files": [
+    ".gitignore",
+    "frontend/public/favicon.svg",
+    "frontend/src/index.css"
+   ]
+  },
+  "doc": {
+   "count": 18,
+   "files": [
+    ".planning/1-CONTEXT.md",
+    ".planning/1-PLAN.md",
+    ".planning/1-SPEC.md",
+    ".planning/PROJECT.md",
+    ".planning/REQUIREMENTS.md",
+    ".planning/ROADMAP.md",
+    ".planning/STATE.md",
+    ".planning/codebase/ARCHITECTURE.md",
+    ".planning/codebase/CONCERNS.md",
+    ".planning/codebase/CONVENTIONS.md",
+    ".planning/codebase/INTEGRATIONS.md",
+    ".planning/codebase/STACK.md",
+    ".planning/codebase/STRUCTURE.md",
+    ".planning/codebase/TESTING.md",
+    ".planning/onboarding/SUMMARY.md",
+    "LICENSE",
+    "README.md",
+    "THREAT-MODEL.md"
+   ]
+  },
+  "test": {
+   "count": 4,
+   "files": [
+    "backend/tests/conftest.py",
+    "backend/tests/test_auth.py",
+    "backend/tests/test_bootstrap_admin.py",
+    "frontend/tests/e2e/first-login.spec.ts"
+   ]
+  },
+  "lockfile": {
+   "count": 1,
+   "files": [
+    "frontend/package-lock.json"
+   ]
+  }
+ },
+ "packets": 10
+}

@@ -29,6 +29,7 @@ export interface Child {
   enable_tts: boolean
   created_at: string
   last_active_at: string | null
+  child_code: string  // Code d'accès unique pour l'enfant (QR/URL)
 }
 
 export type SchoolLevel =

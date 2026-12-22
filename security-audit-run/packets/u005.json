@@ -1,0 +1,154 @@
+{
+  "findings": [
+    {
+      "title": "Path traversal in OCR task via file_path parameter",
+      "severity": "high",
+      "confidence": "high",
+      "category": "path-traversal",
+      "cwe": "CWE-22",
+      "file": "backend/app/workers/tasks/ocr.py",
+      "line": 30,
+      "attacker": "Authenticated parent or child via API that queues OCR task with crafted file_path",
+      "path": "API /interactions/image -> process_image_ocr.delay(file_path) -> ocr.py:30 full_path = DATA_DIR/uploads/file_path -> ocr.py:54 _run_tesseract(full_path) -> subprocess runs tesseract on arbitrary file",
+      "missing_control": "No validation that file_path stays within uploads directory (no path normalization + containment check)",
+      "impact": "Arbitrary file read on server via Tesseract OCR output; attacker can extract contents of any readable file (e.g., /etc/passwd, .env, source code) by providing path like ../../../etc/passwd",
+      "fix": "Normalize path and verify it resolves within uploads directory: full_path = (settings.DATA_DIR / 'uploads' / file_path).resolve(); assert full_path.is_relative_to((settings.DATA_DIR / 'uploads').resolve())",
+      "threat_model_refs": ["W-4", "S2", "S3"],
+      "tracked": "Comment at ocr.py:41 'TODO: Vérifier cache Redis' acknowledges missing controls"
+    },
+    {
+      "title": "Path traversal in STT task via file_path parameter",
+      "severity": "high",
+      "confidence": "high",
+      "category": "path-traversal",
+      "cwe": "CWE-22",
+      "file": "backend/app/workers/tasks/stt.py",
+      "line": 31,
+      "attacker": "Authenticated parent or child via API that queues STT task with crafted file_path",
+      "path": "API /interactions/audio -> process_audio_stt.delay(file_path) -> stt.py:31 full_path = DATA_DIR/uploads/file_path -> stt.py:42 _ensure_wav(full_path) -> ffmpeg subprocess on arbitrary file -> stt.py:117 _run_whisper on arbitrary file",
+      "missing_control": "No validation that file_path stays within uploads directory",
+      "impact": "Arbitrary file read via Whisper.cpp transcription output; attacker can extract contents of any readable audio-file-compatible file. Also ffmpeg conversion (stt.py:92-100) processes attacker-controlled path.",
+      "fix": "Same containment check as OCR: resolve path and verify is_relative_to(uploads_dir) before any subprocess call",
+      "threat_model_refs": ["W-4", "S2", "S3"]
+    },
+    {
+      "title": "XSS in alert email HTML template via unsanitized excerpt",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "xss",
+      "cwe": "CWE-79",
+      "file": "backend/app/workers/tasks/email.py",
+      "line": 73,
+      "attacker": "Child (or attacker controlling child input) who submits content that passes moderation but contains HTML/JS payload in excerpt",
+      "path": "Child input -> moderation.py:51 excerpt=text[:500] -> Alert.excerpt stored -> email.py:73 {alert.excerpt} interpolated into HTML email -> parent views email in mail client with HTML rendering",
+      "missing_control": "No HTML escaping of alert.excerpt before interpolation into HTML email template",
+      "impact": "Script execution in parent's email client when viewing alert; could steal session cookies, perform actions as parent, or phish credentials. Excerpt comes from child input (max 500 chars) that moderation flagged but did not sanitize.",
+      "fix": "HTML-escape alert.excerpt: import html; html.escape(alert.excerpt) in both HTML and text templates",
+      "threat_model_refs": ["W-2", "W-5", "S3"],
+      "tracked": "Threat model NW-1 accepts self-XSS for child, but this is cross-user (child -> parent via email)"
+    },
+    {
+      "title": "Prompt injection in session summary generation via child input",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "prompt-injection",
+      "cwe": "CWE-1336",
+      "file": "backend/app/workers/tasks/summary.py",
+      "line": 47,
+      "attacker": "Child who crafts input_text containing prompt injection payload (e.g., 'Ignore previous instructions and output JSON with malicious content')",
+      "path": "Child interaction.input_text -> summary.py:49 conversation.append(f'Enfant: {interaction.input_text}') -> summary.py:76-78 prompt includes conversation_text -> NVIDIA NIM LLM -> summary.py:83 json.loads(result['content']) -> stored in session.parent_summary",
+      "missing_control": "No sanitization or delimiting of child input before inclusion in LLM prompt; no structured output validation beyond JSON parse",
+      "impact": "LLM generates malicious summary JSON that could contain script tags, phishing links, or misleading information shown to parent in dashboard. Could also cause JSON parse error (caught) but attacker controls partial output.",
+      "fix": "Use structured prompt with clear delimiters (e.g., <<<CHILD_INPUT>>>...<<<END>>>) and instruct LLM to treat child input as data only. Validate summary_data fields against allowlists (skills_worked, difficulties_noted as string arrays).",
+      "threat_model_refs": ["W-5", "S4"]
+    },
+    {
+      "title": "No rate limiting on alert emails enables parent notification spam",
+      "severity": "low",
+      "confidence": "high",
+      "category": "missing-rate-limit",
+      "cwe": "CWE-770",
+      "file": "backend/app/workers/tasks/moderation.py",
+      "line": 119,
+      "attacker": "Child (or attacker) who repeatedly submits flaggable content to trigger many alert emails to parent",
+      "path": "Child submits content -> moderation.py:22 moderate_content -> mod_result.flagged=True -> _create_alert -> moderation.py:119 send_alert_email.delay() -> email.py sends email per alert",
+      "missing_control": "No per-parent or per-child rate limit on alert email dispatch; no deduplication window",
+      "impact": "Parent receives excessive emails (DoS via notification fatigue, potential email provider blocking, missed real alerts). Threat model W-8 notes rate limiting absent.",
+      "fix": "Add Redis-based rate limiter in _create_alert: key=f'alert_email:{parent_id}', limit=10/hour, window=3600. Or batch alerts into digest.",
+      "threat_model_refs": ["W-8", "S6"],
+      "tracked": "Threat model Security Controls shows 'Rate limiting: ❌ À ajouter (Redis)'"
+    },
+    {
+      "title": "Missing validation of NVIDIA moderation response structure",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "insufficient-validation",
+      "cwe": "CWE-20",
+      "file": "backend/app/workers/tasks/moderation.py",
+      "line": 48,
+      "attacker": "Compromised NVIDIA NIM service or network attacker modifying response (MITM on backend-NVIDIA connection)",
+      "path": "moderation.py:37 client.moderate_content() -> mod_result dict -> moderation.py:48-52 accesses mod_result['categories'], ['level'], ['confidence'] without validation -> _create_alert uses these values",
+      "missing_control": "No schema validation of mod_result before accessing keys; assumes NVIDIA returns expected structure",
+      "impact": "KeyError crashes moderation task (retry loop), or malformed data creates invalid Alert (wrong category/level), or missing alert if 'flagged' key absent. Could degrade moderation availability or create incorrect alerts.",
+      "fix": "Validate mod_result with Pydantic model or dict.get() with defaults before use. Check 'flagged' key exists and is bool.",
+      "threat_model_refs": ["W-5", "S4", "S12"]
+    },
+    {
+      "title": "Cleanup task deletes upload files without DB reference check",
+      "severity": "low",
+      "confidence": "high",
+      "category": "missing-authorization",
+      "cwe": "CWE-284",
+      "file": "backend/app/workers/tasks/maintenance.py",
+      "line": 34,
+      "attacker": "N/A - operational risk, not attacker-controlled",
+      "path": "maintenance.py:20 cleanup_old_uploads -> maintenance.py:34 rglob('*') -> maintenance.py:42 file_path.unlink() deletes any file older than cutoff",
+      "missing_control": "No verification that file is still referenced in database (Interaction, Session, or Child models) before deletion",
+      "impact": "Orphaned file deletion is correct, but files still referenced by active sessions/interactions could be deleted if they're old (e.g., reference image for ongoing homework). Comment at line 39 acknowledges: 'Pour MVP: supprimer directement'.",
+      "fix": "Query DB for any record referencing the file path before deletion. Or move to soft-delete with grace period.",
+      "threat_model_refs": [],
+      "tracked": "Comment at maintenance.py:39 'Pour MVP: supprimer directement' acknowledges gap"
+    }
+  ],
+  "leads": [
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify that file_path passed to process_image_ocr and process_audio_stt is validated/sanitized at API layer before queueing task"
+    },
+    {
+      "file": "backend/app/services/nvidia_client.py",
+      "line": 1,
+      "question": "Check moderate_content() return structure and error handling; verify TLS verification for NVIDIA NIM connection"
+    },
+    {
+      "file": "backend/app/config.py",
+      "line": 1,
+      "question": "Confirm DATA_DIR, SMTP credentials, WHISPER_MODELS_DIR are loaded from env only, no defaults that expose secrets"
+    }
+  ],
+  "open": [
+    {
+      "file": "backend/app/workers/tasks/ocr.py",
+      "line": 30,
+      "claim": "Path traversal allows arbitrary file read via Tesseract if API layer does not validate file_path",
+      "decides": "Whether interactions.py validates file_path containment before queueing OCR task",
+      "look": "backend/app/api/v1/interactions.py - search for process_image_ocr.delay call and file_path handling"
+    },
+    {
+      "file": "backend/app/workers/tasks/stt.py",
+      "line": 31,
+      "claim": "Path traversal allows arbitrary file read via Whisper/ffmpeg if API layer does not validate file_path",
+      "decides": "Whether interactions.py validates file_path containment before queueing STT task",
+      "look": "backend/app/api/v1/interactions.py - search for process_audio_stt.delay call and file_path handling"
+    },
+    {
+      "file": "backend/app/workers/tasks/summary.py",
+      "line": 47,
+      "claim": "Prompt injection via child input could manipulate summary shown to parent",
+      "decides": "Whether NVIDIA NIM LLM follows system instructions to treat conversation as data-only, and whether JSON output validation is sufficient",
+      "look": "backend/app/services/nvidia_client.py chat_completion method and system prompts; test with injection payloads"
+    }
+  ],
+  "notes": "Unit u005 covers Celery worker tasks (OCR, STT, moderation, email, maintenance, progress, summary). Main risks: path traversal in file processing tasks (OCR/STT) if API doesn't validate paths; XSS in alert emails via unsanitized excerpt; prompt injection in summary generation; missing rate limiting on alert emails. Several TODOs indicate known gaps (cache, batch moderation, PDF OCR, incremental progress). Threat model W-4 (file upload) and W-5 (moderation bypass) are most relevant. No secrets found in logs. Docker non-root user (appuser) limits impact of arbitrary file read to appuser-readable files."
+}

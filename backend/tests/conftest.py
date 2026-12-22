@@ -3,8 +3,9 @@
 
 import tempfile
 import os
+import asyncio
 from pathlib import Path
-from typing import AsyncGenerator, Callable
+from typing import Callable
 
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
@@ -29,20 +30,26 @@ class TestDatabase:
         self.engine = None
         self.async_session = None
     
-    async def setup(self):
+    def setup(self):
+        """Setup synchrone (appelé dans le fixture sync)."""
         self.engine = create_async_engine(
             f"sqlite+aiosqlite:///{self.db_path}",
             connect_args={"check_same_thread": False},
             poolclass=StaticPool,
         )
-        async with self.engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+        
+        # Créer les tables de manière synchrone
+        async def _create_tables():
+            async with self.engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+        asyncio.run(_create_tables())
+        
         self.async_session = async_sessionmaker(
             self.engine, class_=AsyncSession, expire_on_commit=False
         )
         
         # Override de la dépendance get_session
-        async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
+        async def override_get_session():
             async with self.async_session() as session:
                 try:
                     yield session
@@ -54,28 +61,36 @@ class TestDatabase:
                     await session.close()
         app.dependency_overrides[get_session] = override_get_session
     
-    async def get_session(self) -> AsyncSession:
+    def get_session(self) -> AsyncSession:
+        """Retourne une nouvelle session."""
         return self.async_session()
     
-    async def teardown(self):
-        app.dependency_overrides.clear()
-        await self.engine.dispose()
-        try:
-            os.unlink(self.db_path)
-        except FileNotFoundError:
-            pass
+    def teardown(self):
+        """Teardown synchrone."""
+        async def _dispose():
+            app.dependency_overrides.clear()
+            await self.engine.dispose()
+            try:
+                os.unlink(self.db_path)
+            except FileNotFoundError:
+                pass
+        asyncio.run(_dispose())
 
 
 @pytest.fixture(scope="function")
-async def db_session(temp_db_path: str) -> AsyncGenerator[AsyncSession, None]:
-    """Retourne une session DB pour le test courant."""
+def db_session(temp_db_path: str):
+    """Retourne une factory de session DB pour le test courant (fixture sync)."""
     test_db = TestDatabase(temp_db_path)
-    await test_db.setup()
+    test_db.setup()
     
-    async with test_db.async_session() as session:
-        yield session
+    # Retourner une factory qui crée des sessions
+    def session_factory():
+        return test_db.get_session()
     
-    await test_db.teardown()
+    yield session_factory
+    
+    # Teardown
+    test_db.teardown()
 
 
 @pytest.fixture

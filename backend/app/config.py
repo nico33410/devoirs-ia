@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     DATABASE_URL: str = Field(default="sqlite+aiosqlite:///./data/app.db")
     DATABASE_ECHO: bool = Field(default=False, description="Log SQL queries")
 
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validate_database_url(cls, v: str, info) -> str:
+        """Rejette SQLite en production, impose PostgreSQL"""
+        env = info.data.get("ENVIRONMENT", "development")
+        if env == "production" and v.startswith("sqlite"):
+            raise ValueError("SQLite n'est pas autorisé en production. Utilisez PostgreSQL.")
+        return v
+
     # -------------------------------------------
     # Redis / Celery
     # -------------------------------------------
@@ -67,6 +76,25 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30)
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30)
 
+    @field_validator("JWT_SECRET")
+    @classmethod
+    def validate_jwt_secret(cls, v: str) -> str:
+        """Valide que JWT_SECRET fait au moins 64 caractères"""
+        if len(v) < 64:
+            raise ValueError("JWT_SECRET doit faire au minimum 64 caractères (openssl rand -hex 32)")
+        # Vérifier qu'on n'utilise pas la valeur par défaut du .env.example
+        if v in ("very_long_random_string", "CHANGE_ME", "changeme", "secret", "default"):
+            raise ValueError("JWT_SECRET ne peut pas être une valeur par défaut")
+        return v
+
+    @field_validator("JWT_ALGORITHM")
+    @classmethod
+    def validate_jwt_algorithm(cls, v: str) -> str:
+        """Force HS256 pour éviter la confusion d'algorithme"""
+        if v != "HS256":
+            raise ValueError("JWT_ALGORITHM doit être HS256")
+        return v
+
     # -------------------------------------------
     # Admin Bootstrap
     # -------------------------------------------
@@ -74,6 +102,32 @@ class Settings(BaseSettings):
     ADMIN_PASSWORD: str = Field(default="", description="Mot de passe admin (min 16 chars)")
     ADMIN_FULL_NAME: str = Field(default="Administrateur", description="Nom complet admin")
     ADMIN_BOOTSTRAP_DISABLED: bool = Field(default=False, description="Désactiver bootstrap auto")
+
+    @field_validator("ADMIN_PASSWORD")
+    @classmethod
+    def validate_admin_password(cls, v: str, info) -> str:
+        """Valide la longueur minimale du mot de passe admin"""
+        if not v:
+            # Permettre vide si bootstrap désactivé
+            if info.data.get("ADMIN_BOOTSTRAP_DISABLED", False):
+                return v
+            raise ValueError("ADMIN_PASSWORD est requis si ADMIN_BOOTSTRAP_DISABLED=false")
+        if len(v) < 16:
+            raise ValueError("ADMIN_PASSWORD doit faire au minimum 16 caractères")
+        # Vérifier qu'on n'utilise pas une valeur par défaut
+        if v in ("Chang3MeN0w!SecurePassword123", "changeme", "password", "admin123", "admin"):
+            raise ValueError("ADMIN_PASSWORD ne peut pas être une valeur par défaut")
+        return v
+
+    @field_validator("ADMIN_EMAIL")
+    @classmethod
+    def validate_admin_email(cls, v: str, info) -> str:
+        """Valide l'email admin si bootstrap activé"""
+        if info.data.get("ADMIN_BOOTSTRAP_DISABLED", False):
+            return v
+        if not v or "@" not in v:
+            raise ValueError("ADMIN_EMAIL invalide ou manquant (requis si ADMIN_BOOTSTRAP_DISABLED=false)")
+        return v
 
     # -------------------------------------------
     # Email / Alertes
@@ -132,6 +186,15 @@ class Settings(BaseSettings):
     def parse_cors(cls, v: str | List[str]) -> List[str]:
         if isinstance(v, str):
             return [origin.strip() for origin in v.split(",")]
+        return v
+
+    @field_validator("FRONTEND_URL")
+    @classmethod
+    def validate_frontend_url(cls, v: str, info) -> str:
+        """Valide que FRONTEND_URL utilise HTTPS en production"""
+        env = info.data.get("ENVIRONMENT", "development")
+        if info.data.get("ENVIRONMENT") == "production" and v.startswith("http://"):
+            raise ValueError("FRONTEND_URL doit utiliser HTTPS en production")
         return v
 
     # -------------------------------------------

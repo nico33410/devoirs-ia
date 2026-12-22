@@ -1,0 +1,214 @@
+{
+  "findings": [
+    {
+      "file": ".env.example",
+      "line": 31,
+      "cwe": "CWE-798",
+      "severity": "high",
+      "confidence": "high",
+      "category": "hardcoded-credentials",
+      "title": "Hardcoded default admin password in .env.example",
+      "attacker": "Attacker with access to deployed instance that copied .env.example to .env without modification",
+      "path": ".env.example:31 -> docker-compose.yml env_file:.env -> backend/app/bootstrap.py admin creation",
+      "missing_control": "No validation that ADMIN_PASSWORD differs from default; no forced change on first login",
+      "impact": "Attacker gains full admin access (is_admin flag) to all parent/child data, alert configuration, and user management",
+      "fix": "Remove default password from .env.example; require ADMIN_PASSWORD to be set via environment with no default; add bootstrap check that fails if password matches known defaults",
+      "threat_model_refs": ["W-7"],
+      "tracked": "Threat model W-7: Admin bootstrap - variables env exposées, idempotence"
+    },
+    {
+      "file": ".env.example",
+      "line": 33,
+      "cwe": "CWE-1188",
+      "severity": "high",
+      "confidence": "high",
+      "category": "insecure-defaults",
+      "title": "Admin bootstrap enabled by default with known credentials",
+      "attacker": "Anyone who deploys the stack without explicitly disabling bootstrap",
+      "path": ".env.example:33 (ADMIN_BOOTSTRAP_DISABLED=false) -> backend/app/bootstrap.py runs on startup -> creates admin with hardcoded password",
+      "missing_control": "Bootstrap should be opt-in (disabled by default) or require explicit confirmation",
+      "impact": "Automatic creation of admin account with known password on every fresh deployment until explicitly disabled",
+      "fix": "Change default to ADMIN_BOOTSTRAP_DISABLED=true; require operator to explicitly enable bootstrap for initial setup only",
+      "threat_model_refs": ["W-7"]
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 227,
+      "cwe": "CWE-1069",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "inadequate-security-testing",
+      "title": "pip-audit failures do not fail the build",
+      "attacker": "Supply chain attacker introducing vulnerable dependency; or developer merging PR with new vulnerable dependency",
+      "path": "ci.yml:227 (pip-audit ... || true) -> security-scan job passes even with vulnerabilities -> docker-build proceeds -> vulnerable image deployed",
+      "missing_control": "Security scan must fail the build on high/critical vulnerabilities",
+      "impact": "Known vulnerable dependencies can be deployed to production without blocking",
+      "fix": "Remove '|| true' from pip-audit and npm audit commands; add --fail-on=high or similar threshold",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 244,
+      "cwe": "CWE-1069",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "inadequate-security-testing",
+      "title": "npm audit failures do not fail the build",
+      "attacker": "Supply chain attacker introducing vulnerable npm dependency",
+      "path": "ci.yml:244 (npm audit ... || true) -> security-scan job passes -> docker-build proceeds with vulnerable frontend image",
+      "missing_control": "npm audit must fail the build on high/critical vulnerabilities",
+      "impact": "Frontend vulnerabilities in dependencies can reach production undetected",
+      "fix": "Remove '|| true'; use 'npm audit --audit-level=high' to fail on high+ severity",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 254,
+      "cwe": "CWE-1069",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "inadequate-security-testing",
+      "title": "Trivy scans filesystem but not built container images",
+      "attacker": "Attacker exploiting vulnerability in base image or installed packages in final image",
+      "path": "ci.yml:254-265 (trivy scan-type: fs) runs before docker-build job (line 294) -> images built after scan -> vulnerabilities in final images undetected",
+      "missing_control": "Container image vulnerability scan must run on built images",
+      "impact": "Base image vulnerabilities (python:3.11-slim, node:20-alpine, nginx:alpine) and installed packages not scanned in production artifacts",
+      "fix": "Add Trivy image scan step in docker-build job after images are built, scanning each image tag before push",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker/nginx.conf",
+      "line": 16,
+      "cwe": "CWE-693",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "missing-security-headers",
+      "title": "Missing Content-Security-Policy and HSTS headers in nginx",
+      "attacker": "Attacker injecting malicious scripts via XSS vectors in frontend; MITM attacker downgrading HTTPS",
+      "path": "nginx.conf:16-20 (security headers present) -> missing CSP and HSTS -> browser has no CSP enforcement, no HSTS preload",
+      "missing_control": "Content-Security-Policy header to restrict script/style sources; Strict-Transport-Security header for HTTPS enforcement",
+      "impact": "XSS attacks have wider impact without CSP; HTTPS downgrade attacks possible without HSTS",
+      "fix": "Add CSP header (e.g., \"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.example.com; style-src 'self' 'unsafe-inline'\") and HSTS header (max-age=31536000; includeSubDomains) when TLS termination confirmed at nginx",
+      "threat_model_refs": ["W-1", "W-2"],
+      "threat_model_conflict": "Threat model lists 'Security headers (nginx): ✅ CSP, HSTS, etc.' but nginx.conf lacks both headers"
+    },
+    {
+      "file": "docker/Dockerfile.api",
+      "line": 9,
+      "cwe": "CWE-1188",
+      "severity": "low",
+      "confidence": "medium",
+      "category": "mutable-image-tags",
+      "title": "Base image uses mutable tag python:3.11-slim instead of pinned digest",
+      "attacker": "Supply chain attacker compromising python:3.11-slim image on Docker Hub",
+      "path": "Dockerfile.api:9 (FROM python:3.11-slim) -> builder stage inherits -> production stage inherits -> all API/worker images affected",
+      "missing_control": "Base image pinned to immutable digest (sha256:...)",
+      "impact": "Malicious or vulnerable base image changes silently on next build; no reproducibility",
+      "fix": "Pin base images to digest: FROM python:3.11-slim@sha256:<digest>",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker/Dockerfile.frontend",
+      "line": 9,
+      "cwe": "CWE-1188",
+      "severity": "low",
+      "confidence": "medium",
+      "category": "mutable-image-tags",
+      "title": "Base images use mutable tags node:20-alpine and nginx:alpine",
+      "attacker": "Supply chain attacker compromising node or nginx images on Docker Hub",
+      "path": "Dockerfile.frontend:9 (FROM node:20-alpine) and line 51 (FROM nginx:alpine) -> builder and production stages inherit mutable tags",
+      "missing_control": "Base images pinned to immutable digests",
+      "impact": "Frontend build and production image can pull compromised base images",
+      "fix": "Pin both base images to digests: FROM node:20-alpine@sha256:<digest> and FROM nginx:alpine@sha256:<digest>",
+      "threat_model_refs": ["W-9"]
+    },
+    {
+      "file": "docker-compose.yml",
+      "line": 130,
+      "cwe": "CWE-400",
+      "severity": "low",
+      "confidence": "high",
+      "category": "missing-resource-limits",
+      "title": "Database and Redis containers have no memory limits",
+      "attacker": "Authenticated parent/child causing excessive DB/Redis load via large queries or session data",
+      "path": "docker-compose.yml: db service (lines 5-20) and redis service (lines 21-35) lack deploy.resources.limits -> uncontrolled memory growth possible",
+      "missing_control": "Memory limits and reservations on db and redis services",
+      "impact": "Single tenant or runaway query can exhaust host memory, affecting all services (DoS)",
+      "fix": "Add deploy.resources.limits.memory and reservations.memory to db and redis services (e.g., 1G/512M for db, 512M/256M for redis)",
+      "threat_model_refs": ["W-8"]
+    },
+    {
+      "file": ".env.example",
+      "line": 23,
+      "cwe": "CWE-326",
+      "severity": "medium",
+      "confidence": "medium",
+      "category": "weak-crypto-configuration",
+      "title": "JWT_SECRET placeholder encourages weak secret if not replaced",
+      "attacker": "Attacker who gains access to .env file with default/weak JWT_SECRET",
+      "path": ".env.example:23 (JWT_SECRET=very_long_random_string) -> copied to .env unchanged -> backend/app/config.py reads secret -> python-jose signs tokens with weak key",
+      "missing_control": "No validation that JWT_SECRET meets minimum entropy; no startup check rejecting placeholder values",
+      "impact": "JWT tokens can be forged if secret is guessed or brute-forced; enables auth bypass (W-1) and privilege escalation (W-3)",
+      "fix": "Add startup validation in config.py that rejects JWT_SECRET matching known placeholders or below 256-bit entropy; document generation via 'openssl rand -hex 32'",
+      "threat_model_refs": ["W-1", "W-3"]
+    }
+  ],
+  "leads": [
+    {
+      "file": "backend/app/api/v1/auth.py",
+      "line": 1,
+      "question": "Verify rate limiting is implemented on /auth/login, /auth/register, /auth/refresh endpoints (W-8)"
+    },
+    {
+      "file": "backend/app/main.py",
+      "line": 1,
+      "question": "Verify CORS middleware is configured with restrictive origins, not '*' (threat model gap)"
+    },
+    {
+      "file": "backend/app/bootstrap.py",
+      "line": 1,
+      "question": "Verify admin bootstrap validates ADMIN_PASSWORD != default, enforces ADMIN_BOOTSTRAP_DISABLED after first run, and uses secure password hashing"
+    },
+    {
+      "file": "backend/app/config.py",
+      "line": 1,
+      "question": "Verify JWT_SECRET validation rejects placeholders and enforces minimum entropy at startup"
+    },
+    {
+      "file": "backend/app/api/v1/interactions.py",
+      "line": 1,
+      "question": "Verify file upload size limits, type validation, and path traversal protection (W-4)"
+    }
+  ],
+  "open": [
+    {
+      "file": "docker/nginx.conf",
+      "line": 16,
+      "claim": "Missing CSP and HSTS headers expose frontend to XSS and HTTPS downgrade",
+      "decides": "Whether TLS termination happens at nginx (allowing HSTS) or at Cloudflare/edge (nginx sees HTTP)",
+      "look": "Deployment documentation or infrastructure-as-code (Terraform, Ansible) for TLS termination point; threat model Open Question 1"
+    },
+    {
+      "file": "docker-compose.yml",
+      "line": 176,
+      "claim": "Frontend exposed directly on port 3000 bypasses potential WAF/edge protections",
+      "decides": "Whether production deployment uses this docker-compose.yml directly or a production override with nginx reverse proxy on 443",
+      "look": "Production docker-compose override file (docker-compose.prod.yml) or deployment scripts; threat model Open Question 1"
+    },
+    {
+      "file": "backend/requirements.txt",
+      "line": 10,
+      "claim": "python-multipart 0.0.9 may have known vulnerabilities (CVE-2024-xxx)",
+      "decides": "Whether pip-audit would flag this version if not suppressed by '|| true'",
+      "look": "Run 'pip-audit -r backend/requirements.txt' locally or check GHSA database for python-multipart 0.0.9"
+    },
+    {
+      "file": "backend/requirements.txt",
+      "line": 27,
+      "claim": "python-jose 3.3.0 may have algorithm confusion or key handling vulnerabilities",
+      "decides": "Whether pip-audit flags CVE in this version",
+      "look": "Run 'pip-audit -r backend/requirements.txt' or check GHSA for python-jose 3.3.0"
+    }
+  ],
+  "notes": "Unit u001 covers configuration, CI/CD, Docker, and dependency files. Findings focus on insecure defaults (.env.example), inadequate security testing in CI (|| true, missing image scan), missing security headers in nginx, and mutable base image tags. Leads point to backend units for runtime controls (rate limiting, CORS, bootstrap validation, upload validation). Open items depend on deployment topology (TLS termination, production compose) and dependency vulnerability status."
+}
