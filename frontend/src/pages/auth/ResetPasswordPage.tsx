@@ -6,44 +6,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
-import { usePasswordValidation } from '../../hooks/usePasswordValidation'
+import { STRENGTH_CRITERIA, getPasswordStrength, passwordWithConfirmSchema } from '../../utils/passwordStrength'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
-const resetPasswordSchema = z.object({
-  new_password: z.string()
-    .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
-    .max(128, 'Le mot de passe est trop long'),
-  confirm_password: z.string(),
-}).refine((data) => data.new_password === data.confirm_password, {
-  message: 'Les mots de passe ne correspondent pas',
-  path: ['confirm_password'],
-})
+const resetPasswordSchema = passwordWithConfirmSchema()
 
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>
-
-const passwordCriteria = [
-  {
-    label: 'Au moins 8 caractères',
-    test: (password: string) => password.length >= 8,
-  },
-  {
-    label: 'Une majuscule',
-    test: (password: string) => /[A-Z]/.test(password),
-  },
-  {
-    label: 'Une minuscule',
-    test: (password: string) => /[a-z]/.test(password),
-  },
-  {
-    label: 'Un chiffre',
-    test: (password: string) => /[0-9]/.test(password),
-  },
-  {
-    label: 'Un caractère spécial',
-    test: (password: string) => /[^A-Za-z0-9]/.test(password),
-  },
-]
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -59,17 +28,16 @@ export function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { new_password: '', confirm_password: '' },
   })
 
-  const {
-    newPassword,
-    strength,
-    setNewPassword,
-  } = usePasswordValidation()
+  // Récupérer le mot de passe en temps réel via watch
+  const password = watch('new_password')
+  const strength = getPasswordStrength(password)
 
   if (!token) {
     return (
@@ -203,10 +171,6 @@ export function ResetPasswordPage() {
                 className={`input pr-12 ${errors.new_password ? 'input-error' : ''}`}
                 placeholder="••••••••"
                 disabled={loading}
-                onChange={(e) => {
-                  register('new_password').onChange(e)
-                  setNewPassword(e.target.value)
-                }}
               />
               <button
                 type="button"
@@ -224,19 +188,19 @@ export function ResetPasswordPage() {
             <div className="mt-3">
               <div className="flex justify-between text-xs text-gray-500 mb-1">
                 <span>Force du mot de passe</span>
-                <span className={`font-medium ${strength.color}`}>
+                <span className={`font-medium ${strength.bgColor}`}>
                   {strength.level.charAt(0).toUpperCase() + strength.level.slice(1)}
                 </span>
               </div>
               <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
                 <div
-                  className={`h-2 ${strength.color} transition-all duration-300`}
-                  style={{ width: `${strength.score}%` }}
+                  className={`h-full transition-all duration-300 ${strength.color}`}
+                  style={{ width: `${strength.score / STRENGTH_CRITERIA.length * 100}%` }}
                 />
               </div>
               <div className="grid grid-cols-2 gap-1 mt-1">
-                {passwordCriteria.map((criterion, i) => {
-                  const met = criterion.test(newPassword)
+                {STRENGTH_CRITERIA.map((criterion, i) => {
+                  const met = criterion.test(password)
                   return (
                     <div key={i} className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-gray-50">
                       <span className={`w-1.5 h-1.5 rounded-full ${met ? 'bg-green-500' : 'bg-gray-300'}`} />

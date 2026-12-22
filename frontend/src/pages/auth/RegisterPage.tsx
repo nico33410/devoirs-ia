@@ -7,17 +7,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '../../contexts/AuthContext'
-import { Eye, EyeOff, Loader2, Shield, Users, Bell, ChevronRight } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Shield, Users, Bell } from 'lucide-react'
 import { extractErrorMessage } from '../../services/api'
+import { STRENGTH_CRITERIA, getPasswordStrength, passwordSchema } from '../../utils/passwordStrength'
 
 const registerSchema = z.object({
   email: z.string().email('Email invalide'),
-  password: z.string()
-    .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
-    .regex(/[A-Z]/, 'Au moins une majuscule requise')
-    .regex(/[a-z]/, 'Au moins une minuscule requise')
-    .regex(/[0-9]/, 'Au moins un chiffre requis')
-    .regex(/[^A-Za-z0-9]/, 'Au moins un caractère spécial requis'),
+  password: passwordSchema,
   confirmPassword: z.string(),
   full_name: z.string().min(2, 'Le nom doit contenir au moins 2 caractères').optional(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -26,37 +22,6 @@ const registerSchema = z.object({
 })
 
 type RegisterForm = z.infer<typeof registerSchema>
-
-interface StrengthCriteria {
-  label: string
-  test: (p: string) => boolean
-  icon: React.ReactNode
-}
-
-const STRENGTH_CRITERIA: StrengthCriteria[] = [
-  { label: '8+ caractères', test: (p) => p.length >= 8, icon: <ChevronRight className="w-3 h-3" /> },
-  { label: 'Majuscule', test: (p) => /[A-Z]/.test(p), icon: <ChevronRight className="w-3 h-3" /> },
-  { label: 'Minuscule', test: (p) => /[a-z]/.test(p), icon: <ChevronRight className="w-3 h-3" /> },
-  { label: 'Chiffre', test: (p) => /[0-9]/.test(p), icon: <ChevronRight className="w-3 h-3" /> },
-  { label: 'Caractère spécial', test: (p) => /[^A-Za-z0-9]/.test(p), icon: <ChevronRight className="w-3 h-3" /> },
-]
-
-function getPasswordStrength(password: string): {
-  score: number
-  level: 'weak' | 'medium' | 'strong'
-  color: string
-  bgColor: string
-} {
-  const score = STRENGTH_CRITERIA.reduce((acc, c) => acc + (c.test(password) ? 1 : 0), 0)
-
-  if (score <= 2) {
-    return { score, level: 'weak', color: 'bg-red-500', bgColor: 'text-red-600' }
-  }
-  if (score <= 4) {
-    return { score, level: 'medium', color: 'bg-amber-500', bgColor: 'text-amber-600' }
-  }
-  return { score, level: 'strong', color: 'bg-green-500', bgColor: 'text-green-600' }
-}
 
 export function RegisterPage() {
   const { register: registerUser } = useAuth()
@@ -75,6 +40,7 @@ export function RegisterPage() {
     defaultValues: { email: '', password: '', confirmPassword: '', full_name: '' },
   })
 
+  // Récupérer le mot de passe en temps réel via watch
   const password = watch('password')
   const strength = getPasswordStrength(password)
 
