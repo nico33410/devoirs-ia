@@ -202,10 +202,6 @@ export function ResetPasswordPage() {
                 className={`input pr-12 ${errors.new_password ? 'input-error' : ''}`}
                 placeholder="••••••••"
                 disabled={loading}
-                onChange={(e) => {
-                  register('new_password')(e)
-                  setNewPassword(e.target.value)
-                }}
               />
               <button
                 type="button"
