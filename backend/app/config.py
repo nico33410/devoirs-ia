@@ -173,10 +173,20 @@ class Settings(BaseSettings):
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
-    def parse_cors(cls, v: str | List[str]) -> List[str]:
+    def parse_cors(cls, v: str | List[str], info) -> List[str]:
         if isinstance(v, str):
-            return [origin.strip() for origin in v.split(",")]
-        return v
+            origins = [origin.strip() for origin in v.split(",")]
+        else:
+            origins = list(v)
+        
+        # Toujours inclure les origines de développement pour éviter les erreurs CORS
+        env = info.data.get("ENVIRONMENT", "development")
+        dev_origins = ["http://localhost:5173", "http://127.0.0.1:5173", "http://0.0.0.0:5173"]
+        for origin in dev_origins:
+            if origin not in origins:
+                origins.append(origin)
+        
+        return origins
 
     @field_validator("FRONTEND_URL")
     @classmethod
