@@ -106,6 +106,7 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
+    email: EmailStr
     token: str
     new_password: str
     confirm_password: str
@@ -345,33 +346,33 @@ async def reset_password(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Réinitialise le mot de passe avec un token valide."""
-    result = await db.execute(select(User).where(User.reset_token_hash.is_not(None)))
+    # Chercher l'utilisateur par email d'abord (sécurité : le token est lié à un email)
+    result = await db.execute(
+        select(User).where(User.email == request.email)
+    )
     user = result.scalar_one_or_none()
-    
-    # Chercher l'utilisateur par token (on doit vérifier tous les tokens hashés)
-    # Note: En production, on pourrait optimiser avec un index ou une table dédiée
-    all_users = await db.execute(select(User).where(User.reset_token_hash.is_not(None)))
-    users = all_users.scalars().all()
-    
-    user = None
-    for u in users:
-        if u.reset_token_hash and verify_reset_token(request.token, u.reset_token_hash):
-            user = u
-            break
 
-    if not user or user.reset_token_expires is None:
+    if not user or not user.reset_token_hash:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Token invalide ou expiré",
         )
 
-    if user.reset_token_expires < datetime.now(timezone.utc):
+    # Vérifier que le token correspond au hash stocké pour CET utilisateur
+    if not verify_reset_token(request.token, user.reset_token_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token invalide ou expiré",
+        )
+
+    # Vérifier que le token n'est pas expiré
+    if user.reset_token_expires is None or user.reset_token_expires < datetime.now(timezone.utc):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Token expiré",
         )
 
-    # Mettre à jour le mot de passe et supprimer le token
+    # Mettre à jour le mot de passe et supprimer le token (usage unique)
     user.password_hash = get_password_hash(request.new_password)
     user.reset_token_hash = None
     user.reset_token_expires = None

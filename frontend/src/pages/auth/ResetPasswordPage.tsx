@@ -12,7 +12,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 
 const resetPasswordSchema = passwordWithConfirmSchema()
 
-type ResetPasswordForm = z.infer<typeof resetPasswordSchema>
+type ResetPasswordForm = z.infer<typeof resetPasswordSchema> & { email: string }
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -24,6 +24,7 @@ export function ResetPasswordPage() {
   const [success, setSuccess] = useState(false)
 
   const token = searchParams.get('token')
+  const email = searchParams.get('email') || ''
 
   const {
     register,
@@ -32,7 +33,7 @@ export function ResetPasswordPage() {
     formState: { errors },
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { new_password: '', confirm_password: '' },
+    defaultValues: { new_password: '', confirm_password: '', email },
   })
 
   // Récupérer le mot de passe en temps réel via watch
@@ -83,6 +84,7 @@ export function ResetPasswordPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: token!,
+          email: data.email,
           new_password: data.new_password,
           confirm_password: data.confirm_password,
         }),
