@@ -1,10 +1,11 @@
 # Devoirs IA - Interactions Endpoints
 # Gestion échanges enfant-IA (texte, image, audio)
 
-from typing import Annotated, List
+from typing import Annotated, AsyncGenerator, List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +16,7 @@ from app.models.child import Child
 from app.models.session import Session
 from app.models.interaction import Interaction, InteractionType, InteractionSource
 from app.models.user import User
+from app.infrastructure.pedagogical import NVIDIAAdapter
 from app.services.nvidia_client import get_nvidia_client
 from app.services.pedagogical_agent import PedagogicalAgent
 
@@ -53,7 +55,12 @@ class TextInteractionResponse(BaseModel):
 # Dependency pour agent pédagogique
 async def get_pedagogical_agent() -> PedagogicalAgent:
     client = get_nvidia_client()
-    return PedagogicalAgent(client)
+    return PedagogicalAgent(llm_port=NVIDIAAdapter(client))
+
+
+# Dependency pour prompt builder (streaming)
+async def get_pedagogical_prompt_builder() -> PedagogicalPromptBuilder:
+    return PedagogicalPromptBuilder()
 
 
 # Routes
@@ -124,6 +131,88 @@ async def create_text_interaction(
         ai_response=ai_response,
         pedagogical_action=pedagogical_action,
         is_correct=is_correct,
+    )
+
+
+@router.post("/text/stream")
+async def create_text_interaction_stream(
+    request: TextInteractionRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)],
+    adapter: Annotated[NVIDIAAdapter, Depends(lambda: NVIDIAAdapter(get_nvidia_client()))],
+    prompt_builder: Annotated[PedagogicalPromptBuilder, Depends(get_pedagogical_prompt_builder)],
+):
+    """Enfant envoie un message texte - IA répond en streaming SSE"""
+    # Vérifier session
+    result = await db.execute(
+        select(Session)
+        .join(Child)
+        .where(Session.id == request.session_id, Child.parent_id == current_user.id)
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session non trouvée")
+
+    if session.status != "active":
+        raise HTTPException(status_code=400, detail="Session non active")
+
+    # Sauvegarder interaction enfant
+    child_interaction = Interaction(
+        session_id=request.session_id,
+        type=InteractionType.TEXT,
+        source=InteractionSource.CHILD,
+        input_text=request.message,
+    )
+    db.add(child_interaction)
+    await db.commit()
+    await db.refresh(child_interaction)
+
+    # Construire les messages pour le LLM
+    messages = agent.build_messages(
+        message=request.message,
+        session_id=str(request.session_id),
+        child_id=str(session.child_id),
+        subject=session.subject.value,
+    )
+
+    # Générateur de streaming SSE
+    async def event_generator() -> AsyncGenerator[str, None]:
+        full_response = ""
+        try:
+            stream = await adapter.chat_completion(
+                messages=messages,
+                temperature=0.7,
+                max_tokens=500,
+                stream=True,
+            )
+            async for chunk in stream:
+                token = chunk.get("content", "")
+                if token:
+                    full_response += token
+                    yield f"data: {token}\n\n"
+
+            # Sauvegarder interaction IA complète après le stream
+            ai_interaction = Interaction(
+                session_id=request.session_id,
+                type=InteractionType.TEXT,
+                source=InteractionSource.AI,
+                output_text=full_response,
+            )
+            db.add(ai_interaction)
+
+            # Mettre à jour compteurs session
+            session.total_interactions += 2
+            await db.commit()
+            await db.refresh(ai_interaction)
+
+            yield f"data: [DONE]\n\n"
+        except Exception as e:
+            yield f"data: [ERROR: {str(e)}]\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
     )
 
 

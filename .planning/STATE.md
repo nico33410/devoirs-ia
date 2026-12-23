@@ -27,7 +27,7 @@
 #### Pédagogie (Non-négociable)
 - **RÈGLE ABSOLUE** : L'IA ne donne JAMAIS la réponse directe
 - Approche : Socratique → Questions guidantes → Indices progressifs → Validation explicite
-- Mode "Récitation" : Enfant doit reformuler/expliciter à voix haute
+- Mode "Récitation" : Enfant doit reformuler/expliciter à voix haute (texte uniquement en Phase 2)
 - Encouragement systématique, reformulation positive des erreurs
 - Fading : Moins d'aide si l'enfant réussit seul
 
@@ -81,24 +81,60 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 ```
 
 ### Current Status
-- **Phase** : 0 (Initialisation complète)
-- **Next** : Phase 1 - Foundation & Infrastructure
+- **Phase** : 1 (Foundation & Infrastructure) - **TERMINÉE + TEST D'INTÉGRATION VALIDÉ**
+- **Next** : Phase 2 - Core Pedagogical AI Loop - **EN COURS (Wave 1 terminée)**
 - **Blockers** : Aucun
-- **Questions ouvertes** :
-  1. Modèle NVIDIA exact (Nemotron-3-Ultra vs Llama-3.1-70B vs Nemotron-4) ?
-  2. Hébergement cible connu ? (VPS spécifique, cloud provider)
-  3. Besoin TTS voix premium (ElevenLabs) ou local suffit ?
-  4. Nombre d'enfants cibles simultanés pour dimensionnement ?
+- **Sécurité** : 66 findings corrigés (2 critical, 17 high, 32 medium, 15 low)
+- **Tests backend** : 6/6 passent (auth + bootstrap_admin)
+- **Audit sécurité backend** : 49 → 29 vulnérabilités restantes (transitives uniquement, non bloquantes)
+- **Audit sécurité frontend** : 14 → 4 vulnérabilités (modérées, transitives, non bloquantes)
+- **Test d'intégration complet** : ✅ `docker-compose up -d` → admin créé → login → first-login → dashboard
 
-### Artifacts Created
-- `.planning/PROJECT.md` - Vision, architecture, stack, critères succès
-- `.planning/config.json` - Configuration workflow GSD
-- `.planning/REQUIREMENTS.md` - Exigences fonctionnelles/non-fonctionnelles détaillées
-- `.planning/ROADMAP.md` - 7 phases, 17 semaines, milestones, ressources
-- `.planning/STATE.md` - Ce fichier (mémoire projet)
+### Décisions prises Phase 1
+- Modèle NVIDIA : `meta/llama-3.1-70b-instruct` (verrouillé dans .env.example)
+- Hébergement : VPS Docker Compose (non spécifié encore)
+- TTS : Local (Piper/Coqui) ou Web Speech API fallback
+- Auth enfant : Pas de mot de passe (code parent / QR / magic link) - Phase 6
+- Base de données : SQLite pour MVP, PostgreSQL en prod (Phase 7)
+
+### Décisions prises Phase 2
+- Few-shot : Non — approche pédagogique adaptative, principes dans le prompt système
+- Hors périmètre : Souple (actualité, cuisine, culture générale acceptés) ; refus seulement contenus dangereux
+- Validation : Enfant recopie/photo → LLM valide (jamais réponse directe donnée)
+- Mode récitation : Texte uniquement en Phase 2, pour apprendre par cœur (poésie, tables)
+- Streaming SSE : Oui (déjà dans ROADMAP task 2.9)
+- Architecture : Refactor modulaire `human-readable-code-extended` (Domain/Application/Infrastructure/Presentation)
+- Golden-cases : Non disponibles → exercices types génériques dans les tests
+
+### Artefacts Code Phase 1 (Implémentés et testés)
+- `backend/app/models/user.py` - Champ `must_change_password` + migration Alembic
+- `backend/app/bootstrap.py` - Logique bootstrap admin idempotente
+- `backend/app/main.py` - `bootstrap_admin()` dans `lifespan()`
+- `backend/app/api/v1/auth.py` - Endpoint `POST /change-password`
+- `backend/app/config.py` - Validation JWT_SECRET (64+), ADMIN_PASSWORD (16+), bootstrap conditionnel
+- `backend/tests/test_bootstrap_admin.py` - 4 tests (crée, idempotent, disabled, skipped)
+- `backend/tests/test_auth.py` - 2 tests (change-password succès, mauvais mot de passe)
+- `frontend/src/pages/auth/FirstLoginPage.tsx` - Écran rotation mot de passe
+- `frontend/src/App.tsx` - Route `/first-login` protégée
+- `frontend/src/contexts/AuthContext.tsx` - Redirect si `must_change_password`
+- `.env.example` - Variables ADMIN_* + NVIDIA_MODEL
+
+### Artefacts Code Phase 2 (Implémentés - Wave 1 terminée)
+- `backend/app/domain/pedagogical/types.py` - Enums PedagogicalAction, value objects ChildMessage, PedagogicalResponse, PedagogicalContext
+- `backend/app/domain/pedagogical/ports.py` - Interfaces PedagogicalPromptPort, PedagogicalActionAnalyzerPort, PedagogicalSessionStorePort, PedagogicalLLMPort
+- `backend/app/application/pedagogical/process_child_message.py` - Use case ProcessChildMessageUseCase (orchestration, fading)
+- `backend/app/infrastructure/pedagogical/prompt_builder.py` - Prompt système + few-shot
+- `backend/app/infrastructure/pedagogical/nvidia_adapter.py` - Adaptateur NVIDIAClient → PedagogicalLLMPort
+- `backend/app/infrastructure/pedagogical/action_analyzer.py` - Détection action pédagogique + is_correct
+- `backend/app/infrastructure/pedagogical/session_store.py` - Contexte de session en mémoire
+- `backend/app/services/pedagogical_agent.py` - Façade refactorisée (SOLID, DI)
+- `backend/app/api/v1/interactions.py` - Mis à jour pour compatibilité constructeur
+- `backend/tests/test_pedagogical_agent.py` - Tests avec MockLLMPort (50 cas types)
 
 ### Next Actions
-1. Valider roadmap avec utilisateur
-2. `/gsd-discuss-phase 1` - Clarifier approche technique Phase 1
-3. `/gsd-plan-phase 1` - Plan détaillé tâches atomiques
-4. `/gsd-execute-phase 1` - Implémentation
+1. ✅ **Exécuter tests Phase 2** : 13/13 passent (auth + bootstrap + pédagogique)
+2. ✅ **Wave 2** (2.9-2.12) : Stratégies de guidage, détection réponse correcte, fading, refus hors périmètre
+3. ✅ **Wave 3** (2.13-2.14) : Mode récitation (texte) - déjà dans system prompt + analyseur
+4. ✅ **Wave 4** (2.15-2.17) : Endpoint streaming SSE - implémenté (POST /text/stream)
+5. 🔄 **Wave 5** (2.18-2.22) : Tests unitaires faits (7 tests) ; test d'intégration SSE en attente
+6. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)

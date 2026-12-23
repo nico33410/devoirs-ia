@@ -14,7 +14,7 @@
 ### Wave 1: Database & Models (Foundation)
 | Task ID | Description | Files | Depends On | Verification |
 |---------|-------------|-------|------------|--------------|
-| **1.1** | Ajouter champ `must_change_password` sur modèle User | `backend/app/models/user.py` | - | Migration générée, champ présent |
+| ~~**1.1**~~ | ~~Ajouter champ `must_change_password` sur modèle User~~ | `backend/app/models/user.py` | - | ~~Migration générée, champ présent~~ |
 | **1.2** | Générer migration Alembic pour `must_change_password` | `backend/alembic/versions/..._add_must_change_password.py` | 1.1 | `alembic upgrade head` passe, colonne en DB |
 | **1.3** | Vérifier modèles existants (User, Child, Session, Interaction, Alert, Progression) | `backend/app/models/*.py` | - | Import OK, relations cohérentes |
 

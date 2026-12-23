@@ -4,7 +4,7 @@
 
 | Phase | Name | Duration | Status | Dependencies |
 |-------|------|----------|--------|--------------|
-| 1 | Foundation & Infrastructure | 1-2 semaines | ⏳ Pending | - |
+| 1 | Foundation & Infrastructure | 1-2 semaines | ✅ Done | - |
 | 2 | Core Pedagogical AI Loop | 2-3 semaines | ⏳ Pending | 1 |
 | 3 | Multimodal Input Pipeline | 2-3 semaines | ⏳ Pending | 1, 2 |
 | 4 | Safety & Parental Alerts | 1-2 semaines | ⏳ Pending | 1, 2 |
@@ -244,6 +244,26 @@
 | OCR/STT peu fiables écriture main/enfant | Haute | Moyenne | Vision LLM fallback, modèles spécialisés, UX guidée (cadre photo) |
 | Adoption enfant faible (UX complexe) | Moyenne | Haute | Tests utilisateurs dès phase 5, itérations rapides, gamification |
 | RGPD/COPPA non-conformité | Faible | Critique | Review juridique phase 7, privacy by design, DPIA |
+
+### Phase 8: 1 Foundation & Infrastructure
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 7
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 8 to break down)
+
+### Phase 9: 2 Core Pedagogical AI Loop
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 8
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 9 to break down)
 
 ---
 
