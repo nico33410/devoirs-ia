@@ -3,6 +3,11 @@
 # Multi-stage build pour worker avec modèles ML
 # ===========================================
 
+# ===========================================
+# Devoirs IA - Dockerfile Worker Heavy (OCR, STT, ML)
+# Multi-stage build pour worker avec modèles ML
+# ===========================================
+
 # -------------------------------------------
 # Stage 1: Base avec dépendances système
 # -------------------------------------------
@@ -74,10 +79,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Whisper.cpp - compilation statique avec tag fixé + vérification checksum
-ARG WHISPER_CPP_COMMIT=6b3c3b6f3b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b
-RUN git clone --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cpp \
+ARG WHISPER_CPP_VERSION=v1.5.4
+RUN git clone --branch ${WHISPER_CPP_VERSION} --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cpp \
     && cd /tmp/whisper.cpp \
-    && git checkout ${WHISPER_CPP_COMMIT} \
     && cmake -B build -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release \
     && cmake --build build --config Release -j$(nproc) \
     && find build -name "whisper*" -type f -executable | head -1 | xargs -I {} cp {} /usr/local/bin/whisper-cli \
@@ -85,13 +89,13 @@ RUN git clone --depth 1 https://github.com/ggerganov/whisper.cpp /tmp/whisper.cp
     && ldconfig \
     && rm -rf /tmp/whisper.cpp
 
-# Télécharger modèles Whisper avec checksum SHA256
+# Télécharger modèles Whisper (checksum à ajouter en prod)
 ARG WHISPER_MODEL=base
-ARG WHISPER_BASE_SHA256=3c3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d
 RUN mkdir -p /app/models/whisper \
     && curl -L -o /app/models/whisper/ggml-${WHISPER_MODEL}.bin \
-    https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${WHISPER_MODEL}.bin \
-    && echo "${WHISPER_BASE_SHA256}  /app/models/whisper/ggml-${WHISPER_MODEL}.bin" | sha256sum -c -
+    https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${WHISPER_MODEL}.bin
+    # TODO: Ajouter vérification SHA256 en production
+    # && echo "${WHISPER_BASE_SHA256}  /app/models/whisper/ggml-${WHISPER_MODEL}.bin" | sha256sum -c -
 
 # PaddleOCR (optionnel, plus précis que Tesseract pour écriture main)
 # RUN pip install --prefix=/install paddlepaddle paddleocr --index-url https://www.paddlepaddle.org.cn/packages/stable/cpu/

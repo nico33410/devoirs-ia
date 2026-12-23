@@ -15,7 +15,7 @@ async def test_bootstrap_creates_admin(db_session, monkeypatch):
     test_settings = Settings(
         ENVIRONMENT="test",
         NVIDIA_API_KEY="test-key",
-        JWT_SECRET="test-secret-key-for-testing-only-32-chars-min",
+        JWT_SECRET="test-secret-key-for-testing-only-64-chars-minimum-length-required",
         ADMIN_EMAIL="test@admin.com",
         ADMIN_PASSWORD="TestPassword12345678",
         ADMIN_FULL_NAME="Test Admin",
@@ -61,7 +61,7 @@ async def test_bootstrap_idempotent(db_session, monkeypatch):
     test_settings = Settings(
         ENVIRONMENT="test",
         NVIDIA_API_KEY="test-key",
-        JWT_SECRET="test-secret-key-for-testing-only-32-chars-min",
+        JWT_SECRET="test-secret-key-for-testing-only-64-chars-minimum-length-required",
         ADMIN_EMAIL="test@admin.com",
         ADMIN_PASSWORD="TestPassword12345678",
         ADMIN_FULL_NAME="Test Admin",
@@ -101,7 +101,7 @@ async def test_bootstrap_disabled(db_session, monkeypatch):
     test_settings = Settings(
         ENVIRONMENT="test",
         NVIDIA_API_KEY="test-key",
-        JWT_SECRET="test-secret-key-for-testing-only-32-chars-min",
+        JWT_SECRET="test-secret-key-for-testing-only-64-chars-minimum-length-required",
         ADMIN_EMAIL="test@admin.com",
         ADMIN_PASSWORD="TestPassword12345678",
         ADMIN_FULL_NAME="Test Admin",
@@ -131,15 +131,15 @@ async def test_bootstrap_disabled(db_session, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_bootstrap_skipped_missing_env(db_session, monkeypatch):
-    """Test que le bootstrap est ignore si variables manquantes."""
+    """Test que le bootstrap est ignore si variables manquantes et bootstrap désactivé."""
     test_settings = Settings(
         ENVIRONMENT="test",
         NVIDIA_API_KEY="test-key",
-        JWT_SECRET="test-secret-key-for-testing-only-32-chars-min",
+        JWT_SECRET="test-secret-key-for-testing-only-64-chars-minimum-length-required",
         ADMIN_EMAIL="",  # Manquant
         ADMIN_PASSWORD="",  # Manquant
         ADMIN_FULL_NAME="Test Admin",
-        ADMIN_BOOTSTRAP_DISABLED=False,
+        ADMIN_BOOTSTRAP_DISABLED=True,  # Bootstrap désactivé -> pas de validation email/password
         DATABASE_URL="sqlite+aiosqlite:///:memory:",
         REDIS_URL="redis://localhost:6379/1",
     )

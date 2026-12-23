@@ -99,7 +99,7 @@ def test_settings() -> Settings:
     return Settings(
         ENVIRONMENT="test",
         NVIDIA_API_KEY="test-key",
-        JWT_SECRET="test-secret-key-for-testing-only-32-chars-min",
+        JWT_SECRET="test-secret-key-for-testing-only-64-chars-minimum-length-required",
         ADMIN_EMAIL="test@admin.com",
         ADMIN_PASSWORD="TestPassword12345678",
         ADMIN_FULL_NAME="Test Admin",

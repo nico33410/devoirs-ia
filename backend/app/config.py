@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -103,31 +103,21 @@ class Settings(BaseSettings):
     ADMIN_FULL_NAME: str = Field(default="Administrateur", description="Nom complet admin")
     ADMIN_BOOTSTRAP_DISABLED: bool = Field(default=False, description="Désactiver bootstrap auto")
 
-    @field_validator("ADMIN_PASSWORD")
-    @classmethod
-    def validate_admin_password(cls, v: str, info) -> str:
-        """Valide la longueur minimale du mot de passe admin"""
-        if not v:
-            # Permettre vide si bootstrap désactivé
-            if info.data.get("ADMIN_BOOTSTRAP_DISABLED", False):
-                return v
-            raise ValueError("ADMIN_PASSWORD est requis si ADMIN_BOOTSTRAP_DISABLED=false")
-        if len(v) < 16:
-            raise ValueError("ADMIN_PASSWORD doit faire au minimum 16 caractères")
-        # Vérifier qu'on n'utilise pas une valeur par défaut
-        if v in ("Chang3MeN0w!SecurePassword123", "changeme", "password", "admin123", "admin"):
-            raise ValueError("ADMIN_PASSWORD ne peut pas être une valeur par défaut")
-        return v
-
-    @field_validator("ADMIN_EMAIL")
-    @classmethod
-    def validate_admin_email(cls, v: str, info) -> str:
-        """Valide l'email admin si bootstrap activé"""
-        if info.data.get("ADMIN_BOOTSTRAP_DISABLED", False):
-            return v
-        if not v or "@" not in v:
-            raise ValueError("ADMIN_EMAIL invalide ou manquant (requis si ADMIN_BOOTSTRAP_DISABLED=false)")
-        return v
+    # Validateur conditionnel pour ADMIN_EMAIL et ADMIN_PASSWORD selon ADMIN_BOOTSTRAP_DISABLED
+    @model_validator(mode="after")
+    def validate_admin_bootstrap(self):
+        """Valide email et password admin seulement si bootstrap activé"""
+        if not self.ADMIN_BOOTSTRAP_DISABLED:
+            if not self.ADMIN_EMAIL or "@" not in self.ADMIN_EMAIL:
+                raise ValueError("ADMIN_EMAIL invalide ou manquant (requis si ADMIN_BOOTSTRAP_DISABLED=false)")
+            if not self.ADMIN_PASSWORD:
+                raise ValueError("ADMIN_PASSWORD est requis si ADMIN_BOOTSTRAP_DISABLED=false")
+            if len(self.ADMIN_PASSWORD) < 16:
+                raise ValueError("ADMIN_PASSWORD doit faire au minimum 16 caractères")
+            # Vérifier qu'on n'utilise pas une valeur par défaut
+            if self.ADMIN_PASSWORD in ("Chang3MeN0w!SecurePassword123", "changeme", "password", "admin123", "admin"):
+                raise ValueError("ADMIN_PASSWORD ne peut pas être une valeur par défaut")
+        return self
 
     # -------------------------------------------
     # Email / Alertes
