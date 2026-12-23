@@ -38,6 +38,7 @@ export function LoginPage() {
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
+    mode: 'onSubmit',
   })
 
   const onSubmit = async (data: LoginForm) => {
