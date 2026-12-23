@@ -38,7 +38,7 @@ export function RegisterPage() {
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
     defaultValues: { email: '', password: '', confirmPassword: '', full_name: '' },
-    mode: 'onSubmit',
+    mode: 'onBlur',
   })
 
   // Récupérer le mot de passe en temps réel via watch

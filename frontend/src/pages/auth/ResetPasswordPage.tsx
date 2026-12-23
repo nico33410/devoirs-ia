@@ -34,7 +34,7 @@ export function ResetPasswordPage() {
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { new_password: '', confirm_password: '', email },
-    mode: 'onSubmit',
+    mode: 'onBlur',
   })
 
   // Récupérer le mot de passe en temps réel via watch

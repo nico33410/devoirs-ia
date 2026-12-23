@@ -43,7 +43,7 @@ export function FirstLoginPage() {
       new_password: '',
       confirm_password: '',
     },
-    mode: 'onSubmit',
+    mode: 'onBlur',
   })
 
   const newPassword = watch('new_password')
