@@ -82,13 +82,15 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 
 ### Current Status
 - **Phase** : 1 (Foundation & Infrastructure) - **TERMINÉE + TEST D'INTÉGRATION VALIDÉ**
-- **Next** : Phase 2 - Core Pedagogical AI Loop - **EN COURS (Wave 1 terminée)**
+- **Next** : Phase 2 - Core Pedagogical AI Loop - **EN COURS (Waves 1-4 terminées)**
 - **Blockers** : Aucun
 - **Sécurité** : 66 findings corrigés (2 critical, 17 high, 32 medium, 15 low)
-- **Tests backend** : 6/6 passent (auth + bootstrap_admin)
+  - Reset password sécurisé : email lié au token, token à usage unique, plus de recherche dans tous les utilisateurs
+- **Tests backend** : 13/13 passent (auth + bootstrap_admin + pédagogique_agent)
 - **Audit sécurité backend** : 49 → 29 vulnérabilités restantes (transitives uniquement, non bloquantes)
 - **Audit sécurité frontend** : 14 → 4 vulnérabilités (modérées, transitives, non bloquantes)
 - **Test d'intégration complet** : ✅ `docker-compose up -d` → admin créé → login → first-login → dashboard
+- **Routes sessions/interactions** : ✅ Décommentées (étaient en commentaire, causaient 404)
 
 ### Décisions prises Phase 1
 - Modèle NVIDIA : `meta/llama-3.1-70b-instruct` (verrouillé dans .env.example)
@@ -105,6 +107,8 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 - Streaming SSE : Oui (déjà dans ROADMAP task 2.9)
 - Architecture : Refactor modulaire `human-readable-code-extended` (Domain/Application/Infrastructure/Presentation)
 - Golden-cases : Non disponibles → exercices types génériques dans les tests
+- Sécurité reset password : email requis + token lié à l'utilisateur, token à usage unique
+- Routes sessions/interactions : décommentées (étaient commentées, causaient 404)
 
 ### Artefacts Code Phase 1 (Implémentés et testés)
 - `backend/app/models/user.py` - Champ `must_change_password` + migration Alembic
@@ -128,8 +132,11 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 - `backend/app/infrastructure/pedagogical/action_analyzer.py` - Détection action pédagogique + is_correct
 - `backend/app/infrastructure/pedagogical/session_store.py` - Contexte de session en mémoire
 - `backend/app/services/pedagogical_agent.py` - Façade refactorisée (SOLID, DI)
-- `backend/app/api/v1/interactions.py` - Mis à jour pour compatibilité constructeur
-- `backend/tests/test_pedagogical_agent.py` - Tests avec MockLLMPort (50 cas types)
+- `backend/app/api/v1/interactions.py` - Mis à jour pour compatibilité constructeur + endpoint streaming SSE (POST /text/stream)
+- `backend/app/api/v1/auth.py` - Reset password sécurisé : email lié au token, token à usage unique
+- `backend/app/api/v1/__init__.py` - Routes sessions et interactions décommentées (résout 404)
+- `backend/tests/test_pedagogical_agent.py` - Tests avec MockLLMPort (7 tests)
+- `frontend/src/pages/auth/ResetPasswordPage.tsx` - Email extrait de l'URL et envoyé dans la requête reset
 
 ### Next Actions
 1. ✅ **Exécuter tests Phase 2** : 13/13 passent (auth + bootstrap + pédagogique)
@@ -137,4 +144,5 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 3. ✅ **Wave 3** (2.13-2.14) : Mode récitation (texte) - déjà dans system prompt + analyseur
 4. ✅ **Wave 4** (2.15-2.17) : Endpoint streaming SSE - implémenté (POST /text/stream)
 5. 🔄 **Wave 5** (2.18-2.22) : Tests unitaires faits (7 tests) ; test d'intégration SSE en attente
-6. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)
+6. **Sécurité** : Reset password corrigé (email + token lié à l'utilisateur)
+7. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)
