@@ -1,7 +1,7 @@
 // Devoirs IA - Register Page
 // Page d'inscription parent
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -34,7 +34,7 @@ export function RegisterPage() {
     register,
     handleSubmit,
     watch,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
     defaultValues: { email: '', password: '', confirmPassword: '', full_name: '' },
@@ -44,6 +44,17 @@ export function RegisterPage() {
   // Récupérer le mot de passe en temps réel via watch
   const password = watch('password')
   const strength = getPasswordStrength(password)
+
+  // Calculer isValid en temps réel (property changed) sans attendre le blur
+  const isFormValid = useMemo(() => {
+    const result = registerSchema.safeParse({
+      email: watch('email'),
+      password: watch('password'),
+      confirmPassword: watch('confirmPassword'),
+      full_name: watch('full_name'),
+    })
+    return result.success
+  }, [watch('email'), watch('password'), watch('confirmPassword'), watch('full_name')])
 
   const onSubmit = async (data: RegisterForm) => {
     setError('')
@@ -199,7 +210,7 @@ export function RegisterPage() {
 
           <button
             type="submit"
-            disabled={loading || !isValid}
+            disabled={loading || !isFormValid}
             className="btn-primary w-full py-3 text-lg"
           >
             {loading ? (
