@@ -19,7 +19,7 @@ isort==5.13.2
 pre-commit==3.7.1
 
 # Type stubs
-types-requests==2.31.0.0
+types-requests==2.33.0.20261030
 types-python-jose==3.3.0.0
 types-PyYAML==6.0.12.20261223
 
