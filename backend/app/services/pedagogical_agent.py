@@ -4,7 +4,7 @@
 # Architecture modulaire (human-readable-code-extended) :
 #   - Domain  : types, enums, interfaces (ports)
 #   - Application : use case d'orchestration
-#   - Infrastructure : implémentations concrètes (NVIDIA, prompt, analyseur)
+#   - Infrastructure : implémentations concrètes (LLM compatible OpenAI, prompt, analyseur)
 #   - Présentation : cette façade qui assemble et expose l'API publique
 
 from typing import List, Optional, Tuple
@@ -19,9 +19,8 @@ from app.domain.pedagogical.ports import (
     PedagogicalPromptPort,
     PedagogicalSessionStorePort,
 )
-from app.domain.pedagogical.types import PedagogicalAction
 from app.infrastructure.pedagogical import (
-    NVIDIAAdapter,
+    OpenAICompatibleAdapter,
     PedagogicalActionAnalyzer,
     PedagogicalPromptBuilder,
 )
@@ -33,7 +32,12 @@ class PedagogicalAgent:
     Façade de l'agent pédagogique.
 
     Assemble les ports et le use case pour exposer une API simple :
-    `process_message(message, session_id, child_id, subject, conversation_history)`
+    - `process_message(...)` : réponse complète (mode non streaming)
+    - `build_messages(...)` + `finalize_stream(...)` : mode streaming SSE
+
+    NB : le store de session est par instance d'agent — partager une
+    instance unique (singleton) pour que l'historique survive entre
+    les requêtes.
     """
 
     def __init__(
@@ -44,7 +48,7 @@ class PedagogicalAgent:
         session_store: Optional[PedagogicalSessionStorePort] = None,
     ) -> None:
         self._use_case = ProcessChildMessageUseCase(
-            llm_port=llm_port or NVIDIAAdapter(),
+            llm_port=llm_port or OpenAICompatibleAdapter(),
             prompt_port=prompt_port or PedagogicalPromptBuilder(),
             analyzer_port=analyzer_port or PedagogicalActionAnalyzer(),
             session_store=session_store or InMemorySessionStore(),
@@ -91,38 +95,44 @@ class PedagogicalAgent:
         Construit les messages pour l'appel LLM sans les envoyer.
 
         Utile pour le streaming SSE où on veut contrôler le générateur.
+        Délégué au use case (aucun accès aux internals).
         """
-        # Récupérer le contexte de session
-        context = self._use_case._session_store.get_context(
+        request = ProcessChildMessageRequest(
+            content=message,
             session_id=session_id,
             child_id=child_id,
             subject=subject,
         )
-
-        # Construire les messages (même logique que dans le use case)
-        system_prompt = self._use_case._prompt.build_system_prompt()
-        fading_instruction = self._use_case._fading_instruction(context.fading_level)
-        system_prompt_with_fading = f"{system_prompt}\n\n{fading_instruction}"
-
-        messages: list[dict] = [
-            {"role": "system", "content": system_prompt_with_fading}
-        ]
-
-        # Few-shot examples
-        for example in self._use_case._prompt.build_few_shot_examples():
-            messages.append({"role": "user", "content": example["user"]})
-            messages.append({"role": "assistant", "content": example["assistant"]})
-
-        # Historique conversation
-        max_history = 20
-        for msg in context.conversation_history[-max_history:]:
-            messages.append(msg)
-
-        # Message actuel de l'enfant
-        messages.append({"role": "user", "content": message})
-
+        messages, _context = self._use_case.prepare(request)
         return messages
 
+    def finalize_stream(
+        self,
+        message: str,
+        session_id: str,
+        child_id: str,
+        subject: str,
+        full_response: str,
+    ) -> Tuple[str, Optional[bool]]:
+        """
+        Analyse la réponse entièrement streamée et sauvegarde le contexte
+        de session (historique + fading) — équivalent des étapes 3-4 du
+        mode non streaming.
 
-# Instance globale (injection par défaut avec toutes les implémentations concrètes)
+        Returns:
+            Tuple: (action_string, is_correct)
+        """
+        action, is_correct = self._use_case.commit_session(
+            session_id=session_id,
+            child_id=child_id,
+            subject=subject,
+            user_message=message,
+            assistant_response=full_response,
+        )
+        return action.value, is_correct
+
+
+# Instance globale (injection par défaut avec toutes les implémentations concrètes).
+# NB : ne pas utiliser à la place d'une instance partagée dans les endpoints —
+# voir get_pedagogical_agent() dans app/api/v1/interactions.py.
 pedagogical_agent = PedagogicalAgent()

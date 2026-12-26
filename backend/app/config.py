@@ -3,10 +3,15 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Défauts du fournisseur LLM si rien n'est configuré dans le .env
+# (meta/llama-3.1-70b-instruct est EOL depuis 2026-08-26 — HTTP 410 Gone)
+DEFAULT_LLM_BASE_URL = "https://integrate.api.nvidia.com/v1"
+DEFAULT_LLM_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
 
 class Settings(BaseSettings):
@@ -22,19 +27,53 @@ class Settings(BaseSettings):
     # -------------------------------------------
     # Application
     # -------------------------------------------
-    ENVIRONMENT: str = Field(default="development", description="development|staging|production")
+    ENVIRONMENT: str = Field(
+        default="development", description="development|staging|production"
+    )
     LOG_LEVEL: str = Field(default="INFO", description="DEBUG|INFO|WARNING|ERROR")
     APP_NAME: str = "Devoirs IA"
     APP_VERSION: str = "0.1.0"
 
     # -------------------------------------------
-    # NVIDIA NIM API
+    # Fournisseur LLM — toute API compatible OpenAI
     # -------------------------------------------
-    NVIDIA_API_KEY: str = Field(..., description="Clé API NVIDIA (obligatoire)")
-    NVIDIA_BASE_URL: str = Field(default="https://integrate.api.nvidia.com/v1")
-    NVIDIA_MODEL: str = Field(default="meta/llama-3.1-70b-instruct")
-    NVIDIA_TIMEOUT: float = Field(default=60.0, description="Timeout requêtes NVIDIA (secondes)")
-    NVIDIA_MAX_RETRIES: int = Field(default=3)
+    # NVIDIA NIM, OpenRouter, Groq, Together, Mistral, Ollama local...
+    # Priorité : LLM_* ; repli automatique sur l'héritage NVIDIA_*
+    # (rétro-compatibilité). Presets par fournisseur dans .env.example.
+    LLM_API_KEY: str = Field(default="", description="Clé API du fournisseur LLM")
+    LLM_BASE_URL: str = Field(
+        default="",
+        description="URL OpenAI-compatible (ex: https://openrouter.ai/api/v1)",
+    )
+    LLM_MODEL: str = Field(
+        default="", description="Identifiant du modèle chez le fournisseur"
+    )
+    LLM_TIMEOUT: float = Field(
+        default=60.0, description="Timeout requêtes LLM (secondes)"
+    )
+    LLM_MAX_RETRIES: int = Field(default=3)
+
+    # --- Hérité (déprécié) : repli si LLM_* non défini ---
+    # Conservé pour ne pas casser les .env existants (NVIDIA_API_KEY etc.).
+    NVIDIA_API_KEY: str = Field(default="")
+    NVIDIA_BASE_URL: str = Field(default="")
+    NVIDIA_MODEL: str = Field(default="")
+
+    @model_validator(mode="after")
+    def resolve_llm_provider(self) -> "Settings":
+        """Résout la config LLM effective : LLM_* prioritaire sur l'héritage NVIDIA_*."""
+        if not self.LLM_API_KEY:
+            self.LLM_API_KEY = self.NVIDIA_API_KEY
+        if not self.LLM_BASE_URL:
+            self.LLM_BASE_URL = self.NVIDIA_BASE_URL or DEFAULT_LLM_BASE_URL
+        if not self.LLM_MODEL:
+            self.LLM_MODEL = self.NVIDIA_MODEL or DEFAULT_LLM_MODEL
+        if not self.LLM_API_KEY:
+            raise ValueError(
+                "LLM_API_KEY est requis (ou NVIDIA_API_KEY en héritage) — "
+                "voir .env.example pour les presets fournisseurs"
+            )
+        return self
 
     # -------------------------------------------
     # Database
@@ -48,7 +87,9 @@ class Settings(BaseSettings):
         """Rejette SQLite en production, impose PostgreSQL"""
         env = info.data.get("ENVIRONMENT", "development")
         if env == "production" and v.startswith("sqlite"):
-            raise ValueError("SQLite n'est pas autorisé en production. Utilisez PostgreSQL.")
+            raise ValueError(
+                "SQLite n'est pas autorisé en production. Utilisez PostgreSQL."
+            )
         return v
 
     # -------------------------------------------
@@ -81,9 +122,17 @@ class Settings(BaseSettings):
     def validate_jwt_secret(cls, v: str) -> str:
         """Valide que JWT_SECRET fait au moins 64 caractères"""
         if len(v) < 64:
-            raise ValueError("JWT_SECRET doit faire au minimum 64 caractères (openssl rand -hex 32)")
+            raise ValueError(
+                "JWT_SECRET doit faire au minimum 64 caractères (openssl rand -hex 32)"
+            )
         # Vérifier qu'on n'utilise pas la valeur par défaut du .env.example
-        if v in ("very_long_random_string", "CHANGE_ME", "changeme", "secret", "default"):
+        if v in (
+            "very_long_random_string",
+            "CHANGE_ME",
+            "changeme",
+            "secret",
+            "default",
+        ):
             raise ValueError("JWT_SECRET ne peut pas être une valeur par défaut")
         return v
 
@@ -99,9 +148,15 @@ class Settings(BaseSettings):
     # Admin Bootstrap
     # -------------------------------------------
     ADMIN_EMAIL: str = Field(default="", description="Email administrateur principal")
-    ADMIN_PASSWORD: str = Field(default="", description="Mot de passe admin (min 16 chars)")
-    ADMIN_FULL_NAME: str = Field(default="Administrateur", description="Nom complet admin")
-    ADMIN_BOOTSTRAP_DISABLED: bool = Field(default=False, description="Désactiver bootstrap auto")
+    ADMIN_PASSWORD: str = Field(
+        default="", description="Mot de passe admin (min 16 chars)"
+    )
+    ADMIN_FULL_NAME: str = Field(
+        default="Administrateur", description="Nom complet admin"
+    )
+    ADMIN_BOOTSTRAP_DISABLED: bool = Field(
+        default=False, description="Désactiver bootstrap auto"
+    )
 
     # Validateur conditionnel pour ADMIN_EMAIL et ADMIN_PASSWORD selon ADMIN_BOOTSTRAP_DISABLED
     @model_validator(mode="after")
@@ -109,14 +164,26 @@ class Settings(BaseSettings):
         """Valide email et password admin seulement si bootstrap activé"""
         if not self.ADMIN_BOOTSTRAP_DISABLED:
             if not self.ADMIN_EMAIL or "@" not in self.ADMIN_EMAIL:
-                raise ValueError("ADMIN_EMAIL invalide ou manquant (requis si ADMIN_BOOTSTRAP_DISABLED=false)")
+                raise ValueError(
+                    "ADMIN_EMAIL invalide ou manquant (requis si ADMIN_BOOTSTRAP_DISABLED=false)"
+                )
             if not self.ADMIN_PASSWORD:
-                raise ValueError("ADMIN_PASSWORD est requis si ADMIN_BOOTSTRAP_DISABLED=false")
+                raise ValueError(
+                    "ADMIN_PASSWORD est requis si ADMIN_BOOTSTRAP_DISABLED=false"
+                )
             if len(self.ADMIN_PASSWORD) < 16:
                 raise ValueError("ADMIN_PASSWORD doit faire au minimum 16 caractères")
             # Vérifier qu'on n'utilise pas une valeur par défaut
-            if self.ADMIN_PASSWORD in ("Chang3MeN0w!SecurePassword123", "changeme", "password", "admin123", "admin"):
-                raise ValueError("ADMIN_PASSWORD ne peut pas être une valeur par défaut")
+            if self.ADMIN_PASSWORD in (
+                "Chang3MeN0w!SecurePassword123",
+                "changeme",
+                "password",
+                "admin123",
+                "admin",
+            ):
+                raise ValueError(
+                    "ADMIN_PASSWORD ne peut pas être une valeur par défaut"
+                )
         return self
 
     # -------------------------------------------
@@ -128,7 +195,9 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = Field(default="")
     SMTP_USE_TLS: bool = Field(default=True)
     ALERT_FROM_EMAIL: str = Field(default="alertes@devoirs-ia.local")
-    ALERT_ADMIN_EMAIL: str = Field(default="", description="Email admin pour alertes système")
+    ALERT_ADMIN_EMAIL: str = Field(
+        default="", description="Email admin pour alertes système"
+    )
 
     # -------------------------------------------
     # Content Moderation
@@ -161,15 +230,21 @@ class Settings(BaseSettings):
     # File Upload
     # -------------------------------------------
     MAX_UPLOAD_SIZE: int = Field(default=10 * 1024 * 1024, description="10 MB")
-    ALLOWED_IMAGE_TYPES: List[str] = Field(default=["image/jpeg", "image/png", "image/webp", "application/pdf"])
-    ALLOWED_AUDIO_TYPES: List[str] = Field(default=["audio/wav", "audio/mpeg", "audio/ogg", "audio/webm"])
+    ALLOWED_IMAGE_TYPES: List[str] = Field(
+        default=["image/jpeg", "image/png", "image/webp", "application/pdf"]
+    )
+    ALLOWED_AUDIO_TYPES: List[str] = Field(
+        default=["audio/wav", "audio/mpeg", "audio/ogg", "audio/webm"]
+    )
     UPLOAD_DIR: Path = Field(default=Path("./data/uploads"))
 
     # -------------------------------------------
     # Frontend / CORS
     # -------------------------------------------
     FRONTEND_URL: str = Field(default="http://localhost:3000")
-    CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:5173"])
+    CORS_ORIGINS: List[str] = Field(
+        default=["http://localhost:3000", "http://localhost:5173"]
+    )
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
@@ -178,14 +253,20 @@ class Settings(BaseSettings):
             origins = [origin.strip() for origin in v.split(",")]
         else:
             origins = list(v)
-        
-        # Toujours inclure les origines de développement pour éviter les erreurs CORS
+
+        # Origines de développement ajoutées hors production uniquement
+        # (les laisser en production serait une mauvaise configuration CORS)
         env = info.data.get("ENVIRONMENT", "development")
-        dev_origins = ["http://localhost:5173", "http://127.0.0.1:5173", "http://0.0.0.0:5173"]
-        for origin in dev_origins:
-            if origin not in origins:
-                origins.append(origin)
-        
+        if env != "production":
+            dev_origins = [
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://0.0.0.0:5173",
+            ]
+            for origin in dev_origins:
+                if origin not in origins:
+                    origins.append(origin)
+
         return origins
 
     @field_validator("FRONTEND_URL")
@@ -193,7 +274,7 @@ class Settings(BaseSettings):
     def validate_frontend_url(cls, v: str, info) -> str:
         """Valide que FRONTEND_URL utilise HTTPS en production"""
         env = info.data.get("ENVIRONMENT", "development")
-        if info.data.get("ENVIRONMENT") == "production" and v.startswith("http://"):
+        if env == "production" and v.startswith("http://"):
             raise ValueError("FRONTEND_URL doit utiliser HTTPS en production")
         return v
 
@@ -202,7 +283,9 @@ class Settings(BaseSettings):
     # -------------------------------------------
     SYSTEM_PROMPT_PATH: Path = Field(default=Path("./app/prompts/system_prompt.txt"))
     FEW_SHOT_EXAMPLES_PATH: Path = Field(default=Path("./app/prompts/few_shot.yaml"))
-    MAX_CONVERSATION_HISTORY: int = Field(default=20, description="Nombre max tours conservés")
+    MAX_CONVERSATION_HISTORY: int = Field(
+        default=20, description="Nombre max tours conservés"
+    )
     ENABLE_RECITATION_MODE: bool = Field(default=True)
     ENABLE_FADING_GUIDANCE: bool = Field(default=True)
 

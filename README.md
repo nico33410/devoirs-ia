@@ -98,11 +98,15 @@ docker-compose logs api
 
 ```env
 # -------------------------------------------
-# NVIDIA NIM API (OBLIGATOIRE)
+# Fournisseur IA (LLM) — OBLIGATOIRE
 # -------------------------------------------
-NVIDIA_API_KEY=your_key_here
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-NVIDIA_MODEL=meta/llama-3.1-70b-instruct
+# Toute API compatible OpenAI : NVIDIA NIM, OpenRouter, Groq,
+# Together, Mistral, Ollama/LM Studio local...
+# Priorité : LLM_* ; repli automatique sur NVIDIA_* (hérité).
+# Presets complets par fournisseur : voir .env.example
+LLM_API_KEY=your_key_here
+LLM_BASE_URL=https://integrate.api.nvidia.com/v1
+LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
 
 # -------------------------------------------
 # Base de données

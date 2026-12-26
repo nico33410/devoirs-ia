@@ -1,20 +1,18 @@
 # Devoirs IA - Summary Tasks
 # Génération résumés sessions pour parents
 
-from typing import Dict, Any, List
+import json
+from typing import Any, Dict
 from uuid import UUID
 
-from celery import shared_task
 import structlog
-import json
-
-from app.config import settings
-from app.services.nvidia_client import get_nvidia_client
-from app.database import get_session
-from app.models.session import Session
-from app.models.interaction import Interaction
+from celery import shared_task
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
+
+from app.database import get_session
+from app.models.session import Session
+from app.services.llm_client import get_llm_client
 
 logger = structlog.get_logger()
 
@@ -25,7 +23,11 @@ SUMMARY_SCHEMA = {
     "properties": {
         "summary": {"type": "string", "maxLength": 500},
         "skills_worked": {"type": "array", "items": {"type": "string"}, "maxItems": 10},
-        "difficulties_noted": {"type": "array", "items": {"type": "string"}, "maxItems": 10},
+        "difficulties_noted": {
+            "type": "array",
+            "items": {"type": "string"},
+            "maxItems": 10,
+        },
         "next_steps": {"type": "string", "maxLength": 300},
     },
     "required": ["summary", "skills_worked", "difficulties_noted", "next_steps"],
@@ -34,20 +36,43 @@ SUMMARY_SCHEMA = {
 
 # Allowed skills for validation (extendable)
 ALLOWED_SKILLS = [
-    "addition", "soustraction", "multiplication", "division",
-    "fractions", "decimales", "pourcentages",
-    "geometrie", "mesures", "problemes",
-    "lecture", "ecriture", "orthographe", "grammaire", "conjugaison",
-    "vocabulaire", "comprehension", "expression_ecrite",
-    "anglais", "histoire", "geographie", "sciences",
-    "raisonnement", "logique", "methodologie",
+    "addition",
+    "soustraction",
+    "multiplication",
+    "division",
+    "fractions",
+    "decimales",
+    "pourcentages",
+    "geometrie",
+    "mesures",
+    "problemes",
+    "lecture",
+    "ecriture",
+    "orthographe",
+    "grammaire",
+    "conjugaison",
+    "vocabulaire",
+    "comprehension",
+    "expression_ecrite",
+    "anglais",
+    "histoire",
+    "geographie",
+    "sciences",
+    "raisonnement",
+    "logique",
+    "methodologie",
 ]
 
 # Allowed difficulties for validation
 ALLOWED_DIFFICULTIES = [
-    "comprehension_consigne", "calcul_mental", "ecriture",
-    "concentration", "organisation", "methodologie",
-    "vocabulaire_insuffisant", "confiance_en_soi",
+    "comprehension_consigne",
+    "calcul_mental",
+    "ecriture",
+    "concentration",
+    "organisation",
+    "methodologie",
+    "vocabulaire_insuffisant",
+    "confiance_en_soi",
 ]
 
 
@@ -70,7 +95,9 @@ def _validate_summary_data(data: Dict[str, Any]) -> Dict[str, Any]:
     difficulties = data.get("difficulties_noted", [])
     if not isinstance(difficulties, list):
         difficulties = []
-    difficulties = [d.strip() for d in difficulties if isinstance(d, str) and d.strip()][:10]
+    difficulties = [
+        d.strip() for d in difficulties if isinstance(d, str) and d.strip()
+    ][:10]
     # difficulties = [d for d in difficulties if d in ALLOWED_DIFFICULTIES]
 
     # Validate next_steps
@@ -95,6 +122,7 @@ def generate_session_summary(self, session_id: str) -> Dict[str, Any]:
     Returns:
         Résumé généré + compétences/difficultés identifiées
     """
+
     async def _generate():
         async with get_session() as db:
             # Récupérer session + interactions
@@ -114,9 +142,13 @@ def generate_session_summary(self, session_id: str) -> Dict[str, Any]:
             conversation_parts = []
             for interaction in session.interactions:
                 if interaction.source == "child":
-                    conversation_parts.append(f"<<<CHILD>>>{interaction.input_text}<<<END_CHILD>>>")
+                    conversation_parts.append(
+                        f"<<<CHILD>>>{interaction.input_text}<<<END_CHILD>>>"
+                    )
                 else:
-                    conversation_parts.append(f"<<<IA>>>{interaction.output_text}<<<END_IA>>>")
+                    conversation_parts.append(
+                        f"<<<IA>>>{interaction.output_text}<<<END_IA>>>"
+                    )
 
             conversation_text = "\n".join(conversation_parts)
 
@@ -139,7 +171,7 @@ Réponds UNIQUEMENT en JSON valide selon ce schema:
   "next_steps": "suggestion pour la prochaine fois (max 300 chars)"
 }}"""
 
-            client = get_nvidia_client()
+            client = get_llm_client()
             result = await client.chat_completion(
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.3,
@@ -170,7 +202,7 @@ Réponds UNIQUEMENT en JSON valide selon ce schema:
             return summary_data
 
     import asyncio
-    from sqlalchemy.orm import selectinload
+
     return asyncio.run(_generate())
 
 

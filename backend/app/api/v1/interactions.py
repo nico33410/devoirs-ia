@@ -1,24 +1,28 @@
 # Devoirs IA - Interactions Endpoints
 # Gestion échanges enfant-IA (texte, image, audio)
 
-from typing import Annotated, AsyncGenerator, List
+from datetime import datetime
+from typing import Annotated, AsyncGenerator, List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+import structlog
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from openai import OpenAIError
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import get_current_user
 from app.database import get_db
+from app.infrastructure.pedagogical import OpenAICompatibleAdapter
 from app.models.child import Child
-from app.models.session import Session
-from app.models.interaction import Interaction, InteractionType, InteractionSource
+from app.models.interaction import Interaction, InteractionSource, InteractionType
+from app.models.session import Session, SessionStatus
 from app.models.user import User
-from app.infrastructure.pedagogical import NVIDIAAdapter
-from app.services.nvidia_client import get_nvidia_client
 from app.services.pedagogical_agent import PedagogicalAgent
+
+logger = structlog.get_logger()
 
 router = APIRouter()
 
@@ -36,8 +40,7 @@ class InteractionResponse(BaseModel):
     is_correct: bool | None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TextInteractionRequest(BaseModel):
@@ -53,14 +56,66 @@ class TextInteractionResponse(BaseModel):
 
 
 # Dependency pour agent pédagogique
-async def get_pedagogical_agent() -> PedagogicalAgent:
-    client = get_nvidia_client()
-    return PedagogicalAgent(llm_port=NVIDIAAdapter(client))
+_agent: Optional[PedagogicalAgent] = None
 
 
-# Dependency pour prompt builder (streaming)
-async def get_pedagogical_prompt_builder() -> PedagogicalPromptBuilder:
-    return PedagogicalPromptBuilder()
+def get_pedagogical_agent() -> PedagogicalAgent:
+    """
+    Agent pédagogique (singleton paresseux).
+
+    IMPORTANT : une instance unique est partagée entre les requêtes pour que
+    le contexte de session (historique de conversation, fading) survive
+    d'un tour à l'autre. Créer un agent par requête réinitialiserait
+    silencieusement l'historique (InMemorySessionStore est par instance).
+    """
+    global _agent
+    if _agent is None:
+        # Injection par défaut : OpenAICompatibleAdapter + InMemorySessionStore (MVP).
+        _agent = PedagogicalAgent()
+    return _agent
+
+
+def get_llm_adapter() -> OpenAICompatibleAdapter:
+    """
+    Adaptateur LLM pour le streaming (fournisseur compatible OpenAI,
+    singleton côté client).
+
+    Passe par une fonction (et non Depends(OpenAICompatibleAdapter)) :
+    FastAPI introspecterait le constructeur de la classe et rejetterait
+    le paramètre `client: Optional[LLMClient]` comme champ Pydantic.
+    """
+    return OpenAICompatibleAdapter()
+
+
+# Helpers
+async def _get_active_session(
+    db: AsyncSession, session_id: UUID, parent_id: UUID
+) -> Session:
+    """Charge une session vérifiée : appartient au parent et est active."""
+    result = await db.execute(
+        select(Session)
+        .join(Child)
+        .where(Session.id == session_id, Child.parent_id == parent_id)
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session non trouvée")
+    if session.status != SessionStatus.ACTIVE:
+        raise HTTPException(status_code=400, detail="Session non active")
+    return session
+
+
+def _update_session_counters(
+    session: Session, pedagogical_action: str, is_correct: Optional[bool]
+) -> None:
+    """Met à jour les compteurs d'une session après un échange enfant/IA."""
+    session.total_interactions += 2
+    if is_correct:
+        session.correct_answers += 1
+    if pedagogical_action == "hint":
+        session.hints_given += 1
+    if pedagogical_action == "recitation":
+        session.recitations_completed += 1
 
 
 # Routes
@@ -72,18 +127,7 @@ async def create_text_interaction(
     agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)],
 ):
     """Enfant envoie un message texte - IA répond pédagogiquement"""
-    # Vérifier session
-    result = await db.execute(
-        select(Session)
-        .join(Child)
-        .where(Session.id == request.session_id, Child.parent_id == current_user.id)
-    )
-    session = result.scalar_one_or_none()
-    if not session:
-        raise HTTPException(status_code=404, detail="Session non trouvée")
-
-    if session.status != "active":
-        raise HTTPException(status_code=400, detail="Session non active")
+    session = await _get_active_session(db, request.session_id, current_user.id)
 
     # Sauvegarder interaction enfant
     child_interaction = Interaction(
@@ -95,12 +139,24 @@ async def create_text_interaction(
     db.add(child_interaction)
 
     # Générer réponse IA via agent pédagogique
-    ai_response, pedagogical_action, is_correct = await agent.process_message(
-        message=request.message,
-        session_id=request.session_id,
-        child_id=session.child_id,
-        subject=session.subject.value,
-    )
+    try:
+        ai_response, pedagogical_action, is_correct = await agent.process_message(
+            message=request.message,
+            session_id=str(request.session_id),
+            child_id=str(session.child_id),
+            subject=session.subject.value,
+        )
+    except OpenAIError as e:
+        # Panne du service IA (modèle EOL, quota, réseau) : HTTPException
+        # passe par le middleware interne (en-têtes CORS présents, message
+        # lisible) — une exception non gérée donnerait un 500 opaque au navigateur.
+        logger.error(
+            "ia_service_unavailable", error=str(e), session_id=str(request.session_id)
+        )
+        raise HTTPException(
+            status_code=502,
+            detail="Le service IA est momentanément indisponible. Réessaie dans un instant !",
+        )
 
     # Sauvegarder interaction IA
     ai_interaction = Interaction(
@@ -114,20 +170,14 @@ async def create_text_interaction(
     db.add(ai_interaction)
 
     # Mettre à jour compteurs session
-    session.total_interactions += 2
-    if is_correct:
-        session.correct_answers += 1
-    if pedagogical_action == "hint":
-        session.hints_given += 1
-    if pedagogical_action == "recitation":
-        session.recitations_completed += 1
+    _update_session_counters(session, pedagogical_action, is_correct)
 
     await db.commit()
     await db.refresh(child_interaction)
     await db.refresh(ai_interaction)
 
     return TextInteractionResponse(
-        interaction=ai_interaction,
+        interaction=InteractionResponse.model_validate(ai_interaction),
         ai_response=ai_response,
         pedagogical_action=pedagogical_action,
         is_correct=is_correct,
@@ -140,22 +190,10 @@ async def create_text_interaction_stream(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
     agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)],
-    adapter: Annotated[NVIDIAAdapter, Depends(lambda: NVIDIAAdapter(get_nvidia_client()))],
-    prompt_builder: Annotated[PedagogicalPromptBuilder, Depends(get_pedagogical_prompt_builder)],
+    adapter: Annotated[OpenAICompatibleAdapter, Depends(get_llm_adapter)],
 ):
     """Enfant envoie un message texte - IA répond en streaming SSE"""
-    # Vérifier session
-    result = await db.execute(
-        select(Session)
-        .join(Child)
-        .where(Session.id == request.session_id, Child.parent_id == current_user.id)
-    )
-    session = result.scalar_one_or_none()
-    if not session:
-        raise HTTPException(status_code=404, detail="Session non trouvée")
-
-    if session.status != "active":
-        raise HTTPException(status_code=400, detail="Session non active")
+    session = await _get_active_session(db, request.session_id, current_user.id)
 
     # Sauvegarder interaction enfant
     child_interaction = Interaction(
@@ -168,11 +206,13 @@ async def create_text_interaction_stream(
     await db.commit()
     await db.refresh(child_interaction)
 
-    # Construire les messages pour le LLM
+    # Construire les messages pour le LLM (contexte session + fading inclus)
+    session_id = str(request.session_id)
+    child_id = str(session.child_id)
     messages = agent.build_messages(
         message=request.message,
-        session_id=str(request.session_id),
-        child_id=str(session.child_id),
+        session_id=session_id,
+        child_id=child_id,
         subject=session.subject.value,
     )
 
@@ -180,35 +220,46 @@ async def create_text_interaction_stream(
     async def event_generator() -> AsyncGenerator[str, None]:
         full_response = ""
         try:
-            stream = await adapter.chat_completion(
+            async for chunk in adapter.stream_completion(
                 messages=messages,
                 temperature=0.7,
                 max_tokens=500,
-                stream=True,
-            )
-            async for chunk in stream:
+            ):
                 token = chunk.get("content", "")
                 if token:
                     full_response += token
                     yield f"data: {token}\n\n"
 
-            # Sauvegarder interaction IA complète après le stream
+            # Analyser la réponse complète et sauvegarder le contexte de
+            # session (historique + fading) — équivalent du mode non streaming.
+            pedagogical_action, is_correct = agent.finalize_stream(
+                message=request.message,
+                session_id=session_id,
+                child_id=child_id,
+                subject=session.subject.value,
+                full_response=full_response,
+            )
+
+            # Sauvegarder interaction IA complète + compteurs session
             ai_interaction = Interaction(
                 session_id=request.session_id,
                 type=InteractionType.TEXT,
                 source=InteractionSource.AI,
                 output_text=full_response,
+                pedagogical_action=pedagogical_action,
+                is_correct=is_correct,
             )
             db.add(ai_interaction)
-
-            # Mettre à jour compteurs session
-            session.total_interactions += 2
+            _update_session_counters(session, pedagogical_action, is_correct)
             await db.commit()
-            await db.refresh(ai_interaction)
 
-            yield f"data: [DONE]\n\n"
+            yield "data: [DONE]\n\n"
         except Exception as e:
-            yield f"data: [ERROR: {str(e)}]\n\n"
+            # Ne pas fuiter les détails internes au client (enfant) : log + message générique
+            logger.error(
+                "interaction_stream_failed", error=str(e), session_id=session_id
+            )
+            yield "data: [ERROR]\n\n"
 
     return StreamingResponse(
         event_generator(),
@@ -218,11 +269,11 @@ async def create_text_interaction_stream(
 
 @router.post("/image", response_model=TextInteractionResponse)
 async def create_image_interaction(
-    session_id: UUID = Form(...),
-    file: UploadFile = File(...),
-    current_user: Annotated[User, Depends(get_current_user)] = Depends(),
-    db: Annotated[AsyncSession, Depends(get_db)] = Depends(),
-    agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)] = Depends(),
+    session_id: Annotated[UUID, Form()],
+    file: Annotated[UploadFile, File()],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)],
 ):
     """Enfant envoie une photo de devoirs - OCR + IA répond"""
     # TODO: Implémenter OCR + queue async
@@ -231,11 +282,11 @@ async def create_image_interaction(
 
 @router.post("/audio", response_model=TextInteractionResponse)
 async def create_audio_interaction(
-    session_id: UUID = Form(...),
-    file: UploadFile = File(...),
-    current_user: Annotated[User, Depends(get_current_user)] = Depends(),
-    db: Annotated[AsyncSession, Depends(get_db)] = Depends(),
-    agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)] = Depends(),
+    session_id: Annotated[UUID, Form()],
+    file: Annotated[UploadFile, File()],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    agent: Annotated[PedagogicalAgent, Depends(get_pedagogical_agent)],
 ):
     """Enfant envoie audio - STT + IA répond"""
     # TODO: Implémenter STT + queue async

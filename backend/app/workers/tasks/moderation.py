@@ -1,19 +1,18 @@
 # Devoirs IA - Moderation Tasks
 # Tâches asynchrones pour modération contenu + alertes parents
 
-from typing import Dict, Any, List
+from typing import Any, Dict
 from uuid import UUID
 
-from celery import shared_task
 import structlog
+from celery import shared_task
+from sqlalchemy import select
 
-from app.config import settings
-from app.services.nvidia_client import get_nvidia_client
 from app.database import get_session
 from app.models.alert import Alert, AlertCategory, AlertLevel, AlertStatus
 from app.models.child import Child
 from app.models.user import User
-from sqlalchemy import select
+from app.services.llm_client import get_llm_client
 
 logger = structlog.get_logger()
 
@@ -31,7 +30,7 @@ async def moderate_content(self, text: str, context: Dict[str, Any]) -> Dict[str
         Résultat modération + alerte créée si flagged
     """
     try:
-        client = get_nvidia_client()
+        client = get_llm_client()
 
         # Appel modération LLM
         mod_result = await client.moderate_content(
@@ -43,8 +42,14 @@ async def moderate_content(self, text: str, context: Dict[str, Any]) -> Dict[str
         if mod_result.get("flagged"):
             alert_result = await _create_alert(
                 child_id=UUID(context["child_id"]),
-                session_id=UUID(context["session_id"]) if context.get("session_id") else None,
-                interaction_id=UUID(context["interaction_id"]) if context.get("interaction_id") else None,
+                session_id=(
+                    UUID(context["session_id"]) if context.get("session_id") else None
+                ),
+                interaction_id=(
+                    UUID(context["interaction_id"])
+                    if context.get("interaction_id")
+                    else None
+                ),
                 category=mod_result["categories"],
                 level=mod_result["level"],
                 confidence=mod_result["confidence"],
@@ -74,8 +79,14 @@ async def _create_alert(
 
     # Déterminer catégorie principale (priorité)
     category_priority = [
-        "self_harm", "radicalization", "sexual", "violence",
-        "harassment", "drugs", "alcohol", "other"
+        "self_harm",
+        "radicalization",
+        "sexual",
+        "violence",
+        "harassment",
+        "drugs",
+        "alcohol",
+        "other",
     ]
     main_category = "other"
     for cat in category_priority:
@@ -85,16 +96,12 @@ async def _create_alert(
 
     async with get_session() as db:
         # Récupérer enfant + parent pour email
-        child_result = await db.execute(
-            select(Child).where(Child.id == child_id)
-        )
+        child_result = await db.execute(select(Child).where(Child.id == child_id))
         child = child_result.scalar_one_or_none()
         if not child:
             return {"error": "Child not found"}
 
-        parent_result = await db.execute(
-            select(User).where(User.id == child.parent_id)
-        )
+        parent_result = await db.execute(select(User).where(User.id == child.parent_id))
         parent = parent_result.scalar_one_or_none()
 
         # Créer alerte
@@ -116,6 +123,7 @@ async def _create_alert(
         # Envoyer email si parent configuré
         if parent and parent.notification_email:
             from app.workers.tasks.email import send_alert_email
+
             send_alert_email.delay(str(alert.id), str(parent.id))
 
         logger.warning(
