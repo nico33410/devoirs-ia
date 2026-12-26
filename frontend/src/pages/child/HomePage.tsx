@@ -60,9 +60,15 @@ export function ChildHomePage() {
     }
   }
 
-  const handleQuickStart = (subject: Subject) => {
+  // Clic sur une matière = simple SÉLECTION (surlignage) ; la session ne
+  // démarre que via le bouton « C'est parti ! ».
+  // (Avant : handleQuickStart appelait handleCreateSession() juste après
+  // setSelectedSubject() → closure avec l'État React périmé : le 1er clic
+  // ne démarrait rien, le 2e clic démarrait une session avec la matière
+  // PRÉCÉDENTE — bug « choisir une matière puis une autre démarre la
+  // conversation ».)
+  const handleSelectSubject = (subject: Subject) => {
     setSelectedSubject(subject)
-    handleCreateSession()
   }
 
   const getStatusLabel = (status: SessionStatus) => {
@@ -105,7 +111,7 @@ export function ChildHomePage() {
           {SUBJECTS.map((subject) => (
             <button
               key={subject.value}
-              onClick={() => handleQuickStart(subject.value)}
+              onClick={() => handleSelectSubject(subject.value)}
               disabled={creating}
               className={`relative p-4 rounded-xl border-2 transition-all duration-200 tap-highlight-none ${
                 selectedSubject === subject.value
