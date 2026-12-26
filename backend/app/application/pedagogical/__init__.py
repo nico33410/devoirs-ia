@@ -1,9 +1,9 @@
 # Devoirs IA - Application Pédagogique
 
 from .process_child_message import (
-    ProcessChildMessageUseCase,
     ProcessChildMessageRequest,
     ProcessChildMessageResponse,
+    ProcessChildMessageUseCase,
 )
 
 __all__ = [

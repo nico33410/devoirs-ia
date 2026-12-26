@@ -2,23 +2,29 @@
 # Application principale avec middleware, routes, lifecycle
 
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from typing import Any, AsyncGenerator
 
-from fastapi import FastAPI, Request, Response
+import structlog
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-import structlog
 
-from app.config import settings
-from app.database import init_db, close_db
-from app.middleware.logging import LoggingMiddleware
-from app.middleware.correlation import CorrelationMiddleware
 from app.api.v1 import router as api_v1_router
-from app.workers.celery_app import celery_app
 from app.bootstrap import bootstrap_admin
-
+from app.config import settings
+from app.database import close_db, init_db
+from app.middleware.correlation import CorrelationMiddleware
+from app.middleware.logging import LoggingMiddleware
+from app.workers.celery_app import celery_app
 
 # Configuration logging structuré
+# Renderer JSON en production, console lisible en développement
+_renderer: Any = (
+    structlog.processors.JSONRenderer()
+    if settings.ENVIRONMENT == "production"
+    else structlog.dev.ConsoleRenderer()
+)
+
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -29,8 +35,7 @@ structlog.configure(
         structlog.processors.StackInfoRenderer(),
         structlog.processors.format_exc_info,
         structlog.processors.UnicodeDecoder(),
-        structlog.processors.JSONRenderer() if settings.ENVIRONMENT == "production"
-        else structlog.dev.ConsoleRenderer(),
+        _renderer,
     ],
     context_class=dict,
     logger_factory=structlog.stdlib.LoggerFactory(),
@@ -45,7 +50,11 @@ logger = structlog.get_logger()
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Gestion du cycle de vie de l'application"""
     # Startup
-    logger.info("starting_application", environment=settings.ENVIRONMENT, version=settings.APP_VERSION)
+    logger.info(
+        "starting_application",
+        environment=settings.ENVIRONMENT,
+        version=settings.APP_VERSION,
+    )
 
     # Initialiser DB
     await init_db()
@@ -81,7 +90,7 @@ app = FastAPI(
 
 # Middlewares (ordre important: le dernier ajouté = le plus externe)
 app.add_middleware(CorrelationMiddleware)  # Correlation ID en premier
-app.add_middleware(LoggingMiddleware)       # Logging requests/responses
+app.add_middleware(LoggingMiddleware)  # Logging requests/responses
 
 # CORS
 app.add_middleware(
@@ -92,6 +101,7 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Correlation-ID"],
 )
+
 
 # Exception handlers
 @app.exception_handler(Exception)
@@ -134,6 +144,7 @@ async def root() -> dict:
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(
         "app.main:app",
         host="0.0.0.0",

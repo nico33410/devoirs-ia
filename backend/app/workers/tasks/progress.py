@@ -1,17 +1,14 @@
 # Devoirs IA - Progress Tasks
 # Mise à jour scores de maîtrise / progression
 
-from typing import Dict, Any
-from uuid import UUID
+from typing import Any, Dict
 
-from celery import shared_task
 import structlog
+from celery import shared_task
+from sqlalchemy import select
 
 from app.database import get_session
-from app.models.progression import Progression, MasteryLevel
-from app.models.session import Session
-from app.models.interaction import Interaction
-from sqlalchemy import select, func
+from app.models.progression import MasteryLevel, Progression
 
 logger = structlog.get_logger()
 
@@ -22,6 +19,7 @@ def update_mastery_scores(self) -> Dict[str, Any]:
     Met à jour les niveaux de maîtrise basés sur les interactions récentes
     Exécuté périodiquement (toutes les 30 min)
     """
+
     async def _update():
         async with get_session() as db:
             # Récupérer toutes les progressions à mettre à jour
@@ -46,6 +44,7 @@ def update_mastery_scores(self) -> Dict[str, Any]:
             return {"updated": updated}
 
     import asyncio
+
     return asyncio.run(_update())
 
 

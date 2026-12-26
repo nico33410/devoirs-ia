@@ -6,9 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.config
+from app.api.v1.auth import get_password_hash
 from app.database import get_session
 from app.models.user import User
-from app.api.v1.auth import get_password_hash
 
 logger = structlog.get_logger()
 
@@ -16,13 +16,13 @@ logger = structlog.get_logger()
 async def bootstrap_admin(session: AsyncSession | None = None) -> None:
     """
     Cree le compte administrateur par defaut si aucun n'existe.
-    
+
     Configuration via settings (variables d'environnement) :
     - ADMIN_EMAIL : Email de l'admin
     - ADMIN_PASSWORD : Mot de passe (min 16 caracteres recommande)
     - ADMIN_FULL_NAME : Nom complet (optionnel, defaut: "Administrateur")
     - ADMIN_BOOTSTRAP_DISABLED : true pour desactiver le bootstrap
-    
+
     Args:
         session: Session SQLAlchemy optionnelle (pour les tests).
                  Si None, utilise get_session() (engine global).
@@ -66,9 +66,7 @@ async def _create_admin_if_needed(
     try:
         # Lock optimiste : check + insert atomique
         result = await db.execute(
-            select(User)
-            .where(User.is_admin == True)
-            .with_for_update(nowait=True)
+            select(User).where(User.is_admin.is_(True)).with_for_update(nowait=True)
         )
         existing_admin = result.scalar_one_or_none()
 

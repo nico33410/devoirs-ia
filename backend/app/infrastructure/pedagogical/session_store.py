@@ -1,6 +1,5 @@
 # Devoirs IA - Infrastructure Pédagogique - Session Store (mémoire)
 
-from typing import Optional
 
 from app.domain.pedagogical.ports import PedagogicalSessionStorePort
 from app.domain.pedagogical.types import PedagogicalContext

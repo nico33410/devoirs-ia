@@ -1,17 +1,18 @@
 # Devoirs IA - Sessions Endpoints
 # Gestion sessions de devoirs
 
-from datetime import datetime
-from typing import Annotated, List, Optional
+from datetime import datetime, timezone
+from typing import Annotated, List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
-from sqlalchemy import select, desc, func
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.auth import get_current_user
+from app.api.v1.interactions import InteractionResponse
 from app.database import get_db
 from app.models.child import Child
 from app.models.session import Session, SessionStatus, Subject
@@ -49,8 +50,7 @@ class SessionResponse(BaseModel):
     ended_at: datetime | None
     duration_seconds: int | None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SessionWithInteractions(SessionResponse):
@@ -60,10 +60,6 @@ class SessionWithInteractions(SessionResponse):
 class SessionEndRequest(BaseModel):
     generate_summary: bool = True
 
-
-# Import pour éviter circular
-from app.models.interaction import Interaction
-from app.api.v1.interactions import InteractionResponse
 
 SessionWithInteractions.model_rebuild()
 
@@ -78,7 +74,9 @@ async def create_session(
     """Démarrer une nouvelle session de devoirs"""
     # Vérifier que l'enfant appartient au parent
     result = await db.execute(
-        select(Child).where(Child.id == session_data.child_id, Child.parent_id == current_user.id)
+        select(Child).where(
+            Child.id == session_data.child_id, Child.parent_id == current_user.id
+        )
     )
     child = result.scalar_one_or_none()
     if not child:
@@ -210,10 +208,14 @@ async def end_session(
     if session.status != SessionStatus.ACTIVE:
         raise HTTPException(status_code=400, detail="Session déjà terminée")
 
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
+    started_at = session.started_at
+    if started_at.tzinfo is None:
+        # SQLite stocke des datetimes naïfs : les considérer en UTC
+        started_at = started_at.replace(tzinfo=timezone.utc)
     session.status = SessionStatus.COMPLETED
     session.ended_at = now
-    session.duration_seconds = int((now - session.started_at).total_seconds())
+    session.duration_seconds = int((now - started_at).total_seconds())
 
     # TODO: Générer résumé parent via LLM si request.generate_summary
     # Pour MVP : placeholder

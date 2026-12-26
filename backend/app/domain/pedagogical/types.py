@@ -8,14 +8,14 @@ from typing import Optional
 class PedagogicalAction(str, Enum):
     """Actions pédagogiques possibles de l'IA."""
 
-    QUESTION = "question"           # Question socratique pour guider la réflexion
-    HINT = "hint"                   # Indice partiel, progressif
-    VALIDATION = "validation"       # Validation explicite d'une réponse correcte
-    RECITATION = "recitation"       # Demande de récitation / reformulation
-    ENCOURAGEMENT = "encouragement" # Encouragement après une erreur
-    REFORMULATION = "reformulation" # Reformulation positive d'une erreur
-    REDIRECT = "redirect"           # Redirection si hors périmètre
-    CLARIFICATION = "clarification" # Demande de clarification
+    QUESTION = "question"  # Question socratique pour guider la réflexion
+    HINT = "hint"  # Indice partiel, progressif
+    VALIDATION = "validation"  # Validation explicite d'une réponse correcte
+    RECITATION = "recitation"  # Demande de récitation / reformulation
+    ENCOURAGEMENT = "encouragement"  # Encouragement après une erreur
+    REFORMULATION = "reformulation"  # Reformulation positive d'une erreur
+    REDIRECT = "redirect"  # Redirection si hors périmètre
+    CLARIFICATION = "clarification"  # Demande de clarification
 
 
 @dataclass(frozen=True)

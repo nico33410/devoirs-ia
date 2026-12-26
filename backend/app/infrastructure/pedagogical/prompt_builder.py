@@ -2,8 +2,8 @@
 
 from typing import List
 
-from app.domain.pedagogical.ports import PedagogicalPromptPort
 from app.config import settings
+from app.domain.pedagogical.ports import PedagogicalPromptPort
 
 
 class PedagogicalPromptBuilder(PedagogicalPromptPort):

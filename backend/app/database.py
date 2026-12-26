@@ -4,7 +4,12 @@
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
@@ -12,6 +17,7 @@ from app.config import settings
 
 class Base(DeclarativeBase):
     """Base pour tous les modèles"""
+
     pass
 
 
@@ -43,7 +49,14 @@ async_session_maker = async_sessionmaker(
 async def init_db() -> None:
     """Initialise la base de données (crée les tables si needed)"""
     # Import models pour qu'ils soient enregistrés
-    from app.models import user, child, session, interaction, alert, progression  # noqa: F401
+    from app.models import (  # noqa: F401
+        alert,
+        child,
+        interaction,
+        progression,
+        session,
+        user,
+    )
 
     async with engine.begin() as conn:
         # En production, utiliser Alembic migrations

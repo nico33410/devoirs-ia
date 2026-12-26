@@ -1,15 +1,20 @@
 # Devoirs IA - Modèle Alert (Alerte sécurité parent)
 
+import enum
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import DateTime, String, Text, ForeignKey, Enum as SQLEnum, Integer, func, Index
+from sqlalchemy import DateTime
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-import enum
+
+if TYPE_CHECKING:
+    from app.models.child import Child
 
 
 class AlertCategory(str, enum.Enum):
@@ -38,6 +43,7 @@ class AlertStatus(str, enum.Enum):
 
 class Alert(Base):
     """Alerte de sécurité générée par la modération"""
+
     __tablename__ = "alerts"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -82,32 +88,48 @@ class Alert(Base):
     )
 
     # Contenu détecté (anonymisé pour logs)
-    excerpt: Mapped[str] = mapped_column(Text, nullable=False)  # Extrait déclencheur (max 500 chars)
+    excerpt: Mapped[str] = mapped_column(
+        Text, nullable=False
+    )  # Extrait déclencheur (max 500 chars)
     context_before: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     context_after: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Détails techniques
-    detection_method: Mapped[str] = mapped_column(String(50), nullable=False)  # regex|llama_guard|llm_judge|ensemble
+    detection_method: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )  # regex|llama_guard|llm_judge|ensemble
     confidence_score: Mapped[float] = mapped_column(nullable=False)  # 0.0-1.0
     model_version: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
     # Notification
     email_sent: Mapped[bool] = mapped_column(default=False)
-    email_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     push_sent: Mapped[bool] = mapped_column(default=False)
     webhook_sent: Mapped[bool] = mapped_column(default=False)
 
     # Résolution
-    resolved_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)  # Parent ID
-    resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )  # Parent ID
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     resolution_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Timestamps
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
     # Relations
-    child: Mapped["Child"] = relationship("Child", back_populates="alerts", lazy="selectin")
+    child: Mapped["Child"] = relationship(
+        "Child", back_populates="alerts", lazy="selectin"
+    )
 
     # Index composites pour requêtes fréquentes
     __table_args__ = (

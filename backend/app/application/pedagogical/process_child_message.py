@@ -4,17 +4,12 @@ from dataclasses import dataclass
 from typing import Optional
 
 from app.domain.pedagogical.ports import (
+    PedagogicalActionAnalyzerPort,
     PedagogicalLLMPort,
     PedagogicalPromptPort,
     PedagogicalSessionStorePort,
-    PedagogicalActionAnalyzerPort,
 )
-from app.domain.pedagogical.types import (
-    ChildMessage,
-    PedagogicalContext,
-    PedagogicalResponse,
-    PedagogicalAction,
-)
+from app.domain.pedagogical.types import PedagogicalAction, PedagogicalContext
 
 
 @dataclass
@@ -61,44 +56,82 @@ class ProcessChildMessageUseCase:
         self._analyzer = analyzer_port
         self._session_store = session_store
 
-    async def execute(self, request: ProcessChildMessageRequest) -> ProcessChildMessageResponse:
-        """Exécute le cas d'usage complet."""
-        # 1. Récupérer ou créer le contexte de session
+    def prepare(
+        self, request: ProcessChildMessageRequest
+    ) -> tuple[list[dict], PedagogicalContext]:
+        """
+        Prépare les messages pour le LLM sans l'appeler (mode streaming).
+
+        Returns:
+            Tuple: (messages, contexte_de_session)
+        """
         context = self._session_store.get_context(
             session_id=request.session_id,
             child_id=request.child_id,
             subject=request.subject,
         )
-
-        # 2. Construire les messages pour le LLM (inclut le niveau de fading)
         messages = self._build_messages(context, request.content)
+        return messages, context
 
-        # 3. Appeler le LLM
+    def commit_session(
+        self,
+        session_id: str,
+        child_id: str,
+        subject: str,
+        user_message: str,
+        assistant_response: str,
+    ) -> tuple[PedagogicalAction, Optional[bool]]:
+        """
+        Analyse une réponse assistant, met à jour et sauvegarde le contexte
+        de session (historique + fading).
+
+        Utilisé en mode streaming où la réponse complète n'est disponible
+        qu'après la fin du flux SSE.
+
+        Returns:
+            Tuple: (action pédagogique, is_correct)
+        """
+        context = self._session_store.get_context(
+            session_id=session_id,
+            child_id=child_id,
+            subject=subject,
+        )
+        action, is_correct = self._analyzer.analyze(assistant_response, user_message)
+        self._update_context(
+            context, user_message, assistant_response, action, is_correct
+        )
+        self._session_store.save_context(context)
+        return action, is_correct
+
+    async def execute(
+        self, request: ProcessChildMessageRequest
+    ) -> ProcessChildMessageResponse:
+        """Exécute le cas d'usage complet (mode non streaming)."""
+        # 1. Préparer les messages (contexte de session + fading inclus)
+        messages, context = self.prepare(request)
+
+        # 2. Appeler le LLM
         llm_result = await self._llm.chat_completion(
             messages=messages,
             temperature=0.7,
             max_tokens=500,
         )
-        response_text = llm_result["content"].strip()
+        response_text = (llm_result["content"] or "").strip()
 
-        # 4. Analyser l'action pédagogique
+        # 3. Analyser l'action pédagogique
         action, is_correct = self._analyzer.analyze(response_text, request.content)
 
-        # 5. Mettre à jour le contexte (historique + fading)
-        self._update_context(context, request.content, response_text, action, is_correct)
+        # 4. Mettre à jour le contexte (historique + fading) et sauvegarder
+        self._update_context(
+            context, request.content, response_text, action, is_correct
+        )
         self._session_store.save_context(context)
 
-        # 6. Construire et retourner la réponse
-        pedagogical_response = PedagogicalResponse(
-            content=response_text,
+        # 5. Retourner la réponse structurée
+        return ProcessChildMessageResponse(
+            response_text=response_text,
             action=action,
             is_correct=is_correct,
-        )
-
-        return ProcessChildMessageResponse(
-            response_text=pedagogical_response.content,
-            action=pedagogical_response.action,
-            is_correct=pedagogical_response.is_correct,
         )
 
     def _build_messages(

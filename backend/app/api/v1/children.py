@@ -6,7 +6,7 @@ from typing import Annotated, List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -57,8 +57,7 @@ class ChildResponse(BaseModel):
     last_active_at: datetime | None
     child_code: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ChildWithStats(ChildResponse):
@@ -91,9 +90,6 @@ async def list_children(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Lister tous les enfants du parent connecté"""
-    from sqlalchemy import func
-    from app.models.session import Session
-    from app.models.interaction import Interaction
 
     result = await db.execute(
         select(Child)

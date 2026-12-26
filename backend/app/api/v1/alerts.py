@@ -1,13 +1,13 @@
 # Devoirs IA - Alerts Endpoints
 # Gestion alertes sécurité pour parents
 
-from datetime import datetime
-from typing import Annotated, List, Optional
+from datetime import datetime, timezone
+from typing import Annotated, List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
-from sqlalchemy import select, desc, func
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import get_current_user
@@ -39,8 +39,7 @@ class AlertResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AlertUpdate(BaseModel):
@@ -102,14 +101,18 @@ async def get_alert_stats(
         base_query = base_query.where(Alert.child_id == child_id)
 
     # Total
-    total_result = await db.execute(select(func.count()).select_from(base_query.subquery()))
-    total = total_result.scalar()
+    total_result = await db.execute(
+        select(func.count()).select_from(base_query.subquery())
+    )
+    total = total_result.scalar() or 0
 
     # Nouveaux
     new_result = await db.execute(
-        select(func.count()).select_from(base_query.where(Alert.status == AlertStatus.NEW).subquery())
+        select(func.count()).select_from(
+            base_query.where(Alert.status == AlertStatus.NEW).subquery()
+        )
     )
-    new = new_result.scalar()
+    new = new_result.scalar() or 0
 
     # Par catégorie
     cat_result = await db.execute(
@@ -176,7 +179,7 @@ async def update_alert(
 
     if alert.status in (AlertStatus.RESOLVED, AlertStatus.FALSE_POSITIVE):
         alert.resolved_by = current_user.id
-        alert.resolved_at = datetime.utcnow()
+        alert.resolved_at = datetime.now(timezone.utc)
 
     await db.commit()
     await db.refresh(alert)

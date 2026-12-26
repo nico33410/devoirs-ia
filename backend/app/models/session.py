@@ -1,15 +1,21 @@
 # Devoirs IA - Modèle Session (Session de devoirs)
 
+import enum
 import uuid
 from datetime import datetime
-from typing import Optional, List
+from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import DateTime, String, Text, ForeignKey, Enum as SQLEnum, func, Integer, JSON
+from sqlalchemy import JSON, DateTime
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-import enum
+
+if TYPE_CHECKING:
+    from app.models.child import Child
+    from app.models.interaction import Interaction
 
 
 class SessionStatus(str, enum.Enum):
@@ -35,6 +41,7 @@ class Subject(str, enum.Enum):
 
 class Session(Base):
     """Session de devoirs d'un enfant"""
+
     __tablename__ = "sessions"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -53,7 +60,9 @@ class Session(Base):
         nullable=False,
         index=True,
     )
-    topic: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)  # Sujet précis (ex: "Tables de multiplication")
+    topic: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True
+    )  # Sujet précis (ex: "Tables de multiplication")
     status: Mapped[SessionStatus] = mapped_column(
         SQLEnum(SessionStatus, native_enum=False),
         default=SessionStatus.ACTIVE,
@@ -73,12 +82,18 @@ class Session(Base):
     difficulties_noted: Mapped[List[str]] = mapped_column(JSON, default=list)
 
     # Timing
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    ended_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     duration_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     # Relations
-    child: Mapped["Child"] = relationship("Child", back_populates="sessions", lazy="selectin")
+    child: Mapped["Child"] = relationship(
+        "Child", back_populates="sessions", lazy="selectin"
+    )
     interactions: Mapped[list["Interaction"]] = relationship(
         "Interaction",
         back_populates="session",

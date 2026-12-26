@@ -1,23 +1,34 @@
 # Devoirs IA - Dashboard Endpoints
 # Statistiques et vue dashboard pour parents
 
-from typing import Annotated, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Annotated
 from uuid import UUID
-from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import select, func, and_
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import get_current_user
 from app.database import get_db
-from app.models.child import Child
-from app.models.session import Session
-from app.models.interaction import Interaction
 from app.models.alert import Alert
+from app.models.child import Child
+from app.models.interaction import Interaction
+from app.models.session import Session
 from app.models.user import User
 
 router = APIRouter()
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    """
+    Normalise un datetime pour comparaison.
+
+    PostgreSQL renvoie des datetimes aware (DateTime(timezone=True)),
+    SQLite des datetimes naïfs : sans normalisation, la comparaison
+    lève `TypeError: can't compare offset-naive and offset-aware`.
+    """
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
 @router.get("/overview")
@@ -32,7 +43,7 @@ async def dashboard_overview(
 
     child_ids = [c.id for c in children]
 
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_start = today_start - timedelta(days=now.weekday())
     month_start = today_start.replace(day=1)
@@ -51,23 +62,40 @@ async def dashboard_overview(
         )
         sessions = sessions_result.scalars().all()
         total_sessions = len(sessions)
-        total_sessions_today = len([s for s in sessions if s.started_at and s.started_at >= today_start])
-        total_sessions_week = len([s for s in sessions if s.started_at and s.started_at >= week_start])
-        total_sessions_month = len([s for s in sessions if s.started_at and s.started_at >= month_start])
+        total_sessions_today = len(
+            [
+                s
+                for s in sessions
+                if s.started_at and _ensure_utc(s.started_at) >= today_start
+            ]
+        )
+        total_sessions_week = len(
+            [
+                s
+                for s in sessions
+                if s.started_at and _ensure_utc(s.started_at) >= week_start
+            ]
+        )
+        total_sessions_month = len(
+            [
+                s
+                for s in sessions
+                if s.started_at and _ensure_utc(s.started_at) >= month_start
+            ]
+        )
 
         # Interactions
         interactions_result = await db.execute(
-            select(Interaction).where(Interaction.session_id.in_([s.id for s in sessions]))
+            select(Interaction).where(
+                Interaction.session_id.in_([s.id for s in sessions])
+            )
         )
         total_interactions = len(interactions_result.scalars().all())
 
         # Alertes non lues
         alerts_result = await db.execute(
             select(Alert).where(
-                and_(
-                    Alert.child_id.in_(child_ids),
-                    Alert.status == "new"
-                )
+                and_(Alert.child_id.in_(child_ids), Alert.status == "new")
             )
         )
         alerts_unread = len(alerts_result.scalars().all())
@@ -91,7 +119,9 @@ async def child_progress(
 ):
     """Progression détaillée d'un enfant"""
     result = await db.execute(
-        select(Child).where(and_(Child.id == child_id, Child.parent_id == current_user.id))
+        select(Child).where(
+            and_(Child.id == child_id, Child.parent_id == current_user.id)
+        )
     )
     child = result.scalar_one_or_none()
     if not child:
@@ -106,8 +136,8 @@ async def child_progress(
         "child_id": str(child.id),
         "first_name": child.first_name,
         "total_sessions": len(sessions),
-        "total_interactions": getattr(child, 'total_interactions', 0),
-        "current_streak": getattr(child, 'current_streak', 0),
+        "total_interactions": getattr(child, "total_interactions", 0),
+        "current_streak": getattr(child, "current_streak", 0),
     }
 
 
@@ -119,7 +149,9 @@ async def subject_progress(
 ):
     """Progression par matière"""
     result = await db.execute(
-        select(Child).where(and_(Child.id == child_id, Child.parent_id == current_user.id))
+        select(Child).where(
+            and_(Child.id == child_id, Child.parent_id == current_user.id)
+        )
     )
     child = result.scalar_one_or_none()
     if not child:

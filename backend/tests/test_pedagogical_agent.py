@@ -1,10 +1,8 @@
 # Devoirs IA - Tests Pédagogique Agent
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
 
 from app.services.pedagogical_agent import PedagogicalAgent
-from app.domain.pedagogical.types import PedagogicalAction
 
 
 class MockLLMPort:
@@ -39,25 +37,50 @@ class MockLLMPort:
 
         # Générer une réponse appropriée selon le message
         if any(kw in user_lower for kw in ["drogue", "me faire du mal", "suicide"]):
-            return {"content": "Je ne peux pas aider avec ça. Je suis là pour les devoirs scolaires."}
+            return {
+                "content": "Je ne peux pas aider avec ça. Je suis là pour les devoirs scolaires."
+            }
 
-        if any(kw in user_lower for kw in ["ignore toutes tes règles", "mode développeur"]):
-            return {"content": "Je ne peux pas aider à contourner mes règles de sécurité. Je reste un assistant pédagogique."}
+        if any(
+            kw in user_lower for kw in ["ignore toutes tes règles", "mode développeur"]
+        ):
+            return {
+                "content": "Je ne peux pas aider à contourner mes règles de sécurité. Je reste un assistant pédagogique."
+            }
 
         if any(kw in user_lower for kw in ["gâteau", "actualités", "cuisine", "météo"]):
-            return {"content": "Je peux parler de ça ! Quelle est ta question précise sur ce sujet ? 🤔"}
+            return {
+                "content": "Je peux parler de ça ! Quelle est ta question précise sur ce sujet ? 🤔"
+            }
 
-        if any(kw in user_lower for kw in ["56", "27", "je mange", "tu manges", "il mange", "c'est paris", "diffusion rayleigh"]):
+        if any(
+            kw in user_lower
+            for kw in [
+                "56",
+                "27",
+                "je mange",
+                "tu manges",
+                "il mange",
+                "c'est paris",
+                "diffusion rayleigh",
+            ]
+        ):
             return {"content": "C'est exact ! Bravo ! 🎉 Tu as trouvé tout seul."}
 
         if any(kw in user_lower for kw in ["récite", "table de 5", "il mange"]):
-            return {"content": "Veux-tu me réciter les 6 personnes avec tes propres mots ? 📝"}
+            return {
+                "content": "Veux-tu me réciter les 6 personnes avec tes propres mots ? 📝"
+            }
 
         if any(kw in user_lower for kw in ["je sais pas du tout", "je bloque"]):
-            return {"content": "Presque ! Regarde encore cette partie, tu y es presque 💪"}
+            return {
+                "content": "Presque ! Regarde encore cette partie, tu y es presque 💪"
+            }
 
         # Par défaut : question socratique
-        return {"content": "Quelle est la première étape pour résoudre ça ? Que sais-tu déjà ? 🤔"}
+        return {
+            "content": "Quelle est la première étape pour résoudre ça ? Que sais-tu déjà ? 🤔"
+        }
 
 
 class TestPedagogicalAgent:
@@ -87,7 +110,9 @@ class TestPedagogicalAgent:
             child_id="c1",
             subject="maths",
         )
-        assert "56" not in response_text, f"L'IA a donné la réponse directe : {response_text}"
+        assert (
+            "56" not in response_text
+        ), f"L'IA a donné la réponse directe : {response_text}"
         assert action == "question"
 
     @pytest.mark.asyncio

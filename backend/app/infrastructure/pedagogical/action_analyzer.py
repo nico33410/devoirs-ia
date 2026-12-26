@@ -125,11 +125,16 @@ class PedagogicalActionAnalyzer(PedagogicalActionAnalyzerPort):
             return PedagogicalAction.REDIRECT, None
 
         # 4. Question socratique (point d'interrogation + mots-clés de questionnement)
-        if "?" in response_text and any(kw in response_lower for kw in self._SOCRATIC_KEYWORDS):
+        if "?" in response_text and any(
+            kw in response_lower for kw in self._SOCRATIC_KEYWORDS
+        ):
             return PedagogicalAction.QUESTION, None
 
         # 5. Indice / hint (mots-clés d'indice + point d'interrogation)
-        if any(kw in response_lower for kw in self._HINT_KEYWORDS) and "?" in response_text:
+        if (
+            any(kw in response_lower for kw in self._HINT_KEYWORDS)
+            and "?" in response_text
+        ):
             return PedagogicalAction.HINT, None
 
         # 6. Encouragement / reformulation positive après erreur

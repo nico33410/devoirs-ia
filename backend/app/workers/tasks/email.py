@@ -1,20 +1,22 @@
 # Devoirs IA - Email Tasks
 # Envoi emails alertes, digests, notifications
 
-from typing import Dict, Any
-from uuid import UUID
+import asyncio
 import html
+from datetime import datetime, timezone
+from email.message import EmailMessage
+from typing import Any, Dict
+from uuid import UUID
 
-from celery import shared_task
 import structlog
 from aiosmtplib import send
-from email.message import EmailMessage
+from celery import shared_task
+from sqlalchemy import select
 
 from app.config import settings
 from app.database import get_session
-from app.models.alert import Alert, AlertStatus
+from app.models.alert import Alert
 from app.models.user import User
-from sqlalchemy import select
 
 logger = structlog.get_logger()
 
@@ -28,6 +30,7 @@ def send_alert_email(self, alert_id: str, parent_id: str) -> Dict[str, Any]:
         alert_id: ID de l'alerte
         parent_id: ID du parent destinataire
     """
+
     async def _send():
         async with get_session() as db:
             # Récupérer alerte + parent
@@ -135,14 +138,12 @@ Cette alerte peut être un faux positif. Connectez-vous pour la gérer.
 
             # Marquer comme envoyé
             alert.email_sent = True
-            alert.email_sent_at = datetime.utcnow()
+            alert.email_sent_at = datetime.now(timezone.utc)
             await db.commit()
 
             logger.info("alert_email_sent", alert_id=alert_id, parent_id=parent_id)
             return {"status": "sent"}
 
-    import asyncio
-    from datetime import datetime
     return asyncio.run(_send())
 
 

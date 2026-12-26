@@ -4,10 +4,10 @@
 import hashlib
 import subprocess
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict
 
-from celery import shared_task
 import structlog
+from celery import shared_task
 
 from app.config import settings
 
@@ -17,30 +17,36 @@ logger = structlog.get_logger()
 def _validate_file_path(file_path: str) -> Path:
     """
     Valide et normalise le chemin de fichier pour prévenir la traversée de répertoires.
-    
+
     Args:
         file_path: Chemin relatif vers le fichier
-        
+
     Returns:
         Path absolu validé dans le dossier uploads
-        
+
     Raises:
         ValueError: Si le chemin tente de sortir du dossier uploads
     """
     # Construire le chemin complet
     full_path = (settings.DATA_DIR / "uploads" / file_path).resolve()
     uploads_dir = (settings.DATA_DIR / "uploads").resolve()
-    
+
     # Vérifier que le chemin résolu est bien dans le dossier uploads
     if not full_path.is_relative_to(uploads_dir):
-        logger.error("stt_path_traversal_attempt", file_path=file_path, resolved=str(full_path))
-        raise ValueError(f"Chemin invalide: tentative de traversée de répertoire détectée")
-    
+        logger.error(
+            "stt_path_traversal_attempt", file_path=file_path, resolved=str(full_path)
+        )
+        raise ValueError(
+            "Chemin invalide: tentative de traversée de répertoire détectée"
+        )
+
     return full_path
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=60)
-def process_audio_stt(self, file_path: str, session_id: str, child_id: str, language: str = "fr") -> Dict[str, Any]:
+def process_audio_stt(
+    self, file_path: str, session_id: str, child_id: str, language: str = "fr"
+) -> Dict[str, Any]:
     """
     Traite un fichier audio : Speech-to-Text via Whisper.cpp
 
@@ -122,10 +128,14 @@ def _ensure_wav(audio_path: Path) -> Path:
     cmd = [
         "ffmpeg",
         "-y",  # Overwrite
-        "-i", str(audio_path),
-        "-ar", "16000",  # Sample rate 16kHz
-        "-ac", "1",      # Mono
-        "-c:a", "pcm_s16le",  # PCM 16-bit
+        "-i",
+        str(audio_path),
+        "-ar",
+        "16000",  # Sample rate 16kHz
+        "-ac",
+        "1",  # Mono
+        "-c:a",
+        "pcm_s16le",  # PCM 16-bit
         str(wav_path),
     ]
 
@@ -139,19 +149,24 @@ def _ensure_wav(audio_path: Path) -> Path:
 
 def _run_whisper(wav_path: Path, language: str) -> Dict[str, Any]:
     """Exécute Whisper.cpp sur un fichier WAV"""
-    model_path = Path(settings.WHISPER_MODELS_DIR) / f"ggml-{settings.WHISPER_MODEL}.bin"
+    model_path = (
+        Path(settings.WHISPER_MODELS_DIR) / f"ggml-{settings.WHISPER_MODEL}.bin"
+    )
 
     if not model_path.exists():
         raise FileNotFoundError(f"Whisper model not found: {model_path}")
 
     cmd = [
         settings.WHISPER_CPP_PATH,
-        "-m", str(model_path),
-        "-f", str(wav_path),
-        "-l", language,
+        "-m",
+        str(model_path),
+        "-f",
+        str(wav_path),
+        "-l",
+        language,
         "-otxt",  # Output text only
-        "-np",    # No prints
-        "-nt",    # No timestamps
+        "-np",  # No prints
+        "-nt",  # No timestamps
     ]
 
     result = subprocess.run(
@@ -193,6 +208,7 @@ def _estimate_confidence(text: str, language: str) -> float:
 
     # Mots reconnaissables (pas que caractères spéciaux)
     import re
+
     words = re.findall(r"\b\w+\b", text.lower())
     if words:
         score += 0.1
