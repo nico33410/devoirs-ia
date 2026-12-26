@@ -41,20 +41,23 @@ export function RegisterPage() {
     mode: 'onBlur',
   })
 
-  // Récupérer le mot de passe en temps réel via watch
+  // Valeurs du formulaire en temps réel via watch
+  const email = watch('email')
   const password = watch('password')
+  const confirmPassword = watch('confirmPassword')
+  const fullName = watch('full_name')
   const strength = getPasswordStrength(password)
 
   // Calculer isValid en temps réel (property changed) sans attendre le blur
   const isFormValid = useMemo(() => {
     const result = registerSchema.safeParse({
-      email: watch('email'),
-      password: watch('password'),
-      confirmPassword: watch('confirmPassword'),
-      full_name: watch('full_name'),
+      email,
+      password,
+      confirmPassword,
+      full_name: fullName,
     })
     return result.success
-  }, [watch('email'), watch('password'), watch('confirmPassword'), watch('full_name')])
+  }, [email, password, confirmPassword, fullName])
 
   const onSubmit = async (data: RegisterForm) => {
     setError('')

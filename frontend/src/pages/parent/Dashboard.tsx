@@ -278,6 +278,7 @@ export function ParentDashboard() {
       {/* Ajouter / Modifier un enfant */}
       {editingChild && (
         <ChildForm
+          key={editingChild.id}
           child={editingChild}
           onSubmit={handleSaveEditChild}
           isSubmitting={creating}

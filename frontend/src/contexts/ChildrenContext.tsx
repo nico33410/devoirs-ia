@@ -1,7 +1,7 @@
 // Devoirs IA - Children Context
 // Gestion liste enfants pour parent + mode enfant
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react'
 import { Child, ChildWithStats, ChildForm } from '../types'
 import { childrenApi } from '../services/api'
 import { useAuth } from './AuthContext'
@@ -26,7 +26,7 @@ export function ChildrenProvider({ children }: { children: ReactNode }) {
 
   const { isAuthenticated } = useAuth()
 
-  const fetchChildren = async () => {
+  const fetchChildren = useCallback(async () => {
     if (!isAuthenticated) {
       setLoading(false)
       return
@@ -36,19 +36,17 @@ export function ChildrenProvider({ children }: { children: ReactNode }) {
       const response = await childrenApi.list()
       setChildrenList(response.data)
       // Auto-select first child if none selected
-      if (!selectedChild && response.data.length > 0) {
-        setSelectedChild(response.data[0])
-      }
+      setSelectedChild((prev) => prev ?? response.data[0] ?? null)
     } catch (error) {
       console.error('Failed to fetch children:', error)
     } finally {
       setLoading(false)
     }
-  }
+  }, [isAuthenticated])
 
   useEffect(() => {
     fetchChildren()
-  }, [isAuthenticated])
+  }, [fetchChildren])
 
   const selectChild = (child: Child | null) => {
     setSelectedChild(child as ChildWithStats | null)
@@ -70,7 +68,7 @@ export function ChildrenProvider({ children }: { children: ReactNode }) {
     await childrenApi.delete(id)
     await fetchChildren()
     if (selectedChild?.id === id) {
-      setSelectedChild(null as ChildWithStats | null)
+      setSelectedChild(null)
     }
   }
 

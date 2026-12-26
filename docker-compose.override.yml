@@ -39,3 +39,11 @@ services:
       - "5173:5173"
     environment:
       - VITE_API_BACKEND=http://api:8000
+    # Healthcheck dev : le healthcheck prod (https://127.0.0.1/health pour nginx)
+    # n'a pas de sens ici — le dev server vite écoute en HTTP sur 5173.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5173"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

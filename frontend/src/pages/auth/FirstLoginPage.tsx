@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '../../contexts/AuthContext'
-import { authApi } from '../../services/api'
+import { authApi, extractErrorMessage } from '../../services/api'
 import { Eye, EyeOff, Loader2, Shield, CheckCircle } from 'lucide-react'
 
 const changePasswordSchema = z.object({
@@ -60,8 +60,8 @@ export function FirstLoginPage() {
       setSuccess(true)
       // Redirection apres 2 secondes
       setTimeout(() => navigate('/dashboard', { replace: true }), 2000)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Erreur lors du changement de mot de passe')
+    } catch (err: unknown) {
+      setError(extractErrorMessage(err))
     } finally {
       setLoading(false)
     }

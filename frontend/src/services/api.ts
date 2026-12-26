@@ -5,16 +5,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { getAuthTokens, setAuthTokens, clearAuthTokens } from '../hooks/useAuthStorage'
 import type { ChildWithStats } from '../types'
 
-declare global {
-  interface ImportMetaEnv {
-    VITE_API_BASE_URL?: string
-    VITE_API_BACKEND?: string
-  }
-  interface ImportMeta {
-    env: ImportMetaEnv
-  }
-}
-
+// Types des variables d'environnement déclarés dans src/vite-env.d.ts
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
 
 // Types pour les réponses API

@@ -1,7 +1,7 @@
 // Devoirs IA - Auth Context
 // Gestion état authentification parent
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { User } from '../types'
 import { authApi } from '../services/api'
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     const tokens = getAuthTokens()
     if (!tokens?.access_token || isTokenExpired(tokens.access_token)) {
       setLoading(false)
@@ -45,11 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [navigate])
 
   useEffect(() => {
     checkAuth()
-  }, [])
+  }, [checkAuth])
 
   const login = async (email: string, password: string) => {
     const response = await authApi.login(email, password)

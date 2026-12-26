@@ -1,10 +1,14 @@
 // Devoirs IA - Children Page
 // Liste des enfants du parent
+// Ajout/modification via le composant partagé ChildForm (même contrôle
+// que le dashboard principal — factorisation DRY, avec champ âge)
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useChildren } from '../../contexts/ChildrenContext'
 import { ChildCard } from '../../components/ChildCard'
+import { ChildForm } from '../../components/ChildForm'
+import type { ChildWithStats } from '../../types'
 import { Plus } from 'lucide-react'
 
 export function ChildrenPage() {
@@ -13,27 +17,49 @@ export function ChildrenPage() {
     selectedChild,
     selectChild,
     createChild,
+    updateChild,
     deleteChild,
+    fetchChildren,
   } = useChildren()
   const navigate = useNavigate()
   const [showAddChild, setShowAddChild] = useState(false)
-  const [newChildName, setNewChildName] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [editingChild, setEditingChild] = useState<ChildWithStats | null>(null)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const handleCreateChild = async () => {
-    if (!newChildName.trim()) return
-    setCreating(true)
+  const handleCreateChild = async (data: { first_name: string; age: number | undefined }) => {
+    setSaving(true)
     setError(null)
     try {
-      await createChild({ first_name: newChildName.trim() })
-      setNewChildName('')
+      const newChild = await createChild(data)
+      selectChild(newChild)
       setShowAddChild(false)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la création de l\'enfant')
+      setError(err instanceof Error ? err.message : "Erreur lors de la création de l'enfant")
       console.error('Failed to create child:', err)
     } finally {
-      setCreating(false)
+      setSaving(false)
+    }
+  }
+
+  const handleEditChild = (child: ChildWithStats) => {
+    setEditingChild(child)
+    setShowAddChild(false)
+  }
+
+  const handleSaveEditChild = async (data: { first_name: string; age: number | undefined }) => {
+    if (!editingChild) return
+    setSaving(true)
+    setError(null)
+    try {
+      await updateChild(editingChild.id, data)
+      await fetchChildren()
+      setEditingChild(null)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Erreur lors de la modification de l'enfant")
+      console.error('Failed to update child:', err)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -57,7 +83,10 @@ export function ChildrenPage() {
         </div>
 
         <button
-          onClick={() => setShowAddChild(true)}
+          onClick={() => {
+            setEditingChild(null)
+            setShowAddChild(true)
+          }}
           className="btn-primary flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
@@ -106,7 +135,7 @@ export function ChildrenPage() {
                 child={child}
                 isSelected={selectedChild?.id === child.id}
                 onSelect={() => selectChild(child)}
-                onEdit={() => {}}
+                onEdit={handleEditChild}
                 onDelete={() => handleDeleteChild(child.id)}
               />
             ))}
@@ -114,56 +143,33 @@ export function ChildrenPage() {
         </div>
       )}
 
-      {showAddChild && (
-        <div className="card p-6 border-l-4 border-primary-500 mt-6">
-          <h3 className="font-display font-semibold text-lg text-gray-900 mb-4">
-            Ajouter un enfant
-          </h3>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              handleCreateChild()
-            }}
-            className="space-y-3"
+      {/* Ajouter / Modifier un enfant — composant partagé avec le dashboard */}
+      {editingChild && (
+        <ChildForm
+          key={editingChild.id}
+          child={editingChild}
+          onSubmit={handleSaveEditChild}
+          isSubmitting={saving}
+          onCancel={() => setEditingChild(null)}
+        />
+      )}
+      {!editingChild && showAddChild && (
+        <ChildForm
+          onSubmit={handleCreateChild}
+          isSubmitting={saving}
+          onCancel={() => setShowAddChild(false)}
+        />
+      )}
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg">
+          {error}
+          <button
+            onClick={() => setError(null)}
+            className="ml-2 text-xs underline hover:text-red-600"
           >
-            <div>
-              <label htmlFor="newChildName" className="label">
-                Prénom de l'enfant
-              </label>
-              <input
-                id="newChildName"
-                value={newChildName}
-                onChange={(e) => setNewChildName(e.target.value)}
-                type="text"
-                autoComplete="off"
-                className="input"
-                placeholder="Ex: Lucas"
-                disabled={creating}
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={creating || !newChildName.trim()}
-                className="btn-primary flex-1"
-              >
-                {creating ? 'Création...' : 'Créer'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAddChild(false)}
-                className="btn-secondary flex-1"
-              >
-                Annuler
-              </button>
-            </div>
-            {creating && (
-              <p className="text-xs text-gray-500 mt-1">Création en cours...</p>
-            )}
-            {error && (
-              <p className="text-xs text-red-600 mt-1">{error}</p>
-            )}
-          </form>
+            Fermer
+          </button>
         </div>
       )}
     </div>

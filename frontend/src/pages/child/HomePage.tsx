@@ -1,13 +1,14 @@
 // Devoirs IA - Child Home Page
 // Page d'accueil pour l'enfant (choix matière, nouvelle session)
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Subject, SessionStatus } from '../../types'
+import { Session, Subject, SessionStatus } from '../../types'
 import { sessionsApi } from '../../services/api'
 import { BookOpen, Calculator, Languages, Globe, FlaskConical, Clock, CheckCircle, ArrowRight } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
-const SUBJECTS: { value: Subject; label: string; icon: any; color: string; gradient: string }[] = [
+const SUBJECTS: { value: Subject; label: string; icon: LucideIcon; color: string; gradient: string }[] = [
   { value: 'mathematiques', label: 'Mathématiques', icon: Calculator, color: 'blue', gradient: 'from-blue-400 to-blue-600' },
   { value: 'francais', label: 'Français', icon: BookOpen, color: 'red', gradient: 'from-red-400 to-red-600' },
   { value: 'anglais', label: 'Anglais', icon: Languages, color: 'green', gradient: 'from-green-400 to-green-600' },
@@ -20,17 +21,13 @@ const SUBJECTS: { value: Subject; label: string; icon: any; color: string; gradi
 export function ChildHomePage() {
   const { childCode } = useParams<{ childCode: string }>()
   const navigate = useNavigate()
-  const [recentSessions, setRecentSessions] = useState<any[]>([])
+  const [recentSessions, setRecentSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null)
   const [topic, setTopic] = useState('')
   const [creating, setCreating] = useState(false)
 
-  useEffect(() => {
-    loadRecentSessions()
-  }, [childCode])
-
-  const loadRecentSessions = async () => {
+  const loadRecentSessions = useCallback(async () => {
     if (!childCode) return
     try {
       const response = await sessionsApi.list({ child_id: childCode, limit: 5 })
@@ -40,7 +37,11 @@ export function ChildHomePage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [childCode])
+
+  useEffect(() => {
+    loadRecentSessions()
+  }, [loadRecentSessions])
 
   const handleCreateSession = async () => {
     if (!selectedSubject || !childCode) return

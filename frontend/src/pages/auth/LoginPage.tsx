@@ -160,6 +160,16 @@ export function LoginPage() {
             et recevoir les alertes de sécurité.
           </p>
         </div>
+
+        {/* À propos */}
+        <div className="mt-4 text-center">
+          <button
+            onClick={() => alert(`Devoirs IA v${import.meta.env.VITE_APP_VERSION ?? '0.1.0'}\nAssistant pédagogique pour enfants\n© 2026 Devoirs IA`)}
+            className="text-xs text-gray-500 hover:text-blue-600 hover:underline"
+          >
+            À propos
+          </button>
+        </div>
       </div>
     </div>
   )

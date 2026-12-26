@@ -1,8 +1,8 @@
 // Devoirs IA - Protected Route Component
 // Wrapper pour routes protégées (parent + enfant)
 
+import { useMemo, type ReactNode } from 'react'
 import { Navigate, useLocation, Outlet } from 'react-router-dom'
-import { ReactNode, useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useChildren } from '../contexts/ChildrenContext'
 
@@ -12,51 +12,51 @@ interface ProtectedRouteProps {
   children?: ReactNode
 }
 
+function LoadingScreen({ message }: { message: string }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+        <p className="text-gray-600">{message}</p>
+      </div>
+    </div>
+  )
+}
+
 export function ProtectedRoute({ requireAuth = true, childMode = false, children }: ProtectedRouteProps) {
   const { isAuthenticated, loading } = useAuth()
   const location = useLocation()
   const { children: childrenList, loading: childrenLoading } = useChildren()
-  const [childCodeValid, setChildCodeValid] = useState(false)
+
+  // NB : tous les hooks sont appelés avant tout return conditionnel
+  // (Rules of Hooks — un hook après un early return casse React au rendu suivant).
+
+  // Code enfant présent dans l'URL (mode enfant uniquement)
+  const childCode = useMemo(() => {
+    if (!childMode) return undefined
+    return location.pathname.split('/child/')[1]?.split('/')[0]
+  }, [childMode, location.pathname])
+
+  // Validation : le code enfant appartient-il aux enfants du parent connecté ?
+  // Dérivation pure — pas besoin d'effet + état.
+  const childCodeValid = useMemo(() => {
+    if (!childCode) return false
+    if (childrenLoading) return false
+    if (childrenList.length > 0) {
+      return childrenList.some((child) => child.child_code === childCode)
+    }
+    // Pas d'enfants chargés mais code présent : laisser passer (la page enfant validera)
+    return true
+  }, [childCode, childrenList, childrenLoading])
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Vérification de l'accès...</p>
-        </div>
-      </div>
-    )
+    return <LoadingScreen message="Vérification de l'accès..." />
   }
 
   if (childMode) {
-    // Mode enfant: validation du code enfant dans l'URL
-    const childCode = location.pathname.split('/child/')[1]?.split('/')[0]
-    
-    // Attendre que les enfants soient chargés
     if (childrenLoading) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Chargement de la session...</p>
-          </div>
-        </div>
-      )
+      return <LoadingScreen message="Chargement de la session..." />
     }
-
-    // Valider que le code enfant appartient aux enfants du parent connecté
-    useEffect(() => {
-      if (childCode && childrenList.length > 0) {
-        const valid = childrenList.some(child => child.child_code === childCode)
-        setChildCodeValid(valid)
-      } else if (childCode) {
-        // Pas d'enfants chargés mais code présent - laisser passer (la page enfant validera)
-        setChildCodeValid(true)
-      } else {
-        setChildCodeValid(false)
-      }
-    }, [childCode, childrenList, childrenLoading])
 
     if (!childCode || !childCodeValid) {
       return (
@@ -81,7 +81,7 @@ export function ProtectedRoute({ requireAuth = true, childMode = false, children
     return children ? <>{children}</> : <Outlet />
   }
 
-  // Mode parent: authentification requise
+  // Mode parent : authentification requise
   if (requireAuth && !isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }

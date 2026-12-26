@@ -1,17 +1,16 @@
 // Devoirs IA - Child Session Page
 // Interface de session active pour l'enfant (chat, photo, audio)
+// Sous-composants : components/child/MessageBubble, components/child/InputTab
+// Helpers : utils/fileValidation, utils/pedagogy
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { interactionsApi, sessionsApi } from '../../services/api'
 import { Interaction, Session } from '../../types'
 import { Send, Mic, Camera, X, RotateCcw, MessageSquare } from 'lucide-react'
-
-// Constantes pour validation fichiers
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10 MB
-const MAX_AUDIO_SIZE = 25 * 1024 * 1024 // 25 MB
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const ALLOWED_AUDIO_TYPES = ['audio/wav', 'audio/mpeg', 'audio/ogg', 'audio/webm']
+import { MessageBubble } from '../../components/child/MessageBubble'
+import { InputTab } from '../../components/child/InputTab'
+import { validateImageFile, validateAudioFile } from '../../utils/fileValidation'
 
 export function ChildSessionPage() {
   const { childCode, sessionId } = useParams<{ childCode: string; sessionId: string }>()
@@ -33,11 +32,7 @@ export function ChildSessionPage() {
   const messagesContainerRef = useRef<HTMLDivElement>(null)
 
   // Load session and interactions
-  useEffect(() => {
-    loadSession()
-  }, [sessionId])
-
-  const loadSession = async () => {
+  const loadSession = useCallback(async () => {
     if (!sessionId) return
     try {
       const [sessionRes, interactionsRes] = await Promise.all([
@@ -51,34 +46,16 @@ export function ChildSessionPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [sessionId])
+
+  useEffect(() => {
+    loadSession()
+  }, [loadSession])
 
   // Scroll to bottom on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [interactions])
-
-  // Validate image file
-  const validateImageFile = (file: File): string | null => {
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      return 'Format d\'image non supporté. Utilisez JPEG, PNG ou WebP.'
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      return `L'image est trop volumineuse (max ${MAX_IMAGE_SIZE / (1024 * 1024)} MB).`
-    }
-    return null
-  }
-
-  // Validate audio file
-  const validateAudioFile = (file: File): string | null => {
-    if (!ALLOWED_AUDIO_TYPES.includes(file.type)) {
-      return 'Format audio non supporté. Utilisez WAV, MP3, OGG ou WebM.'
-    }
-    if (file.size > MAX_AUDIO_SIZE) {
-      return `Le fichier audio est trop volumineux (max ${MAX_AUDIO_SIZE / (1024 * 1024)} MB).`
-    }
-    return null
-  }
 
   // Handle image file selection
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,19 +88,21 @@ export function ChildSessionPage() {
     }
   }
 
-  // Send text message
+  // Send text message (or selected image)
   const handleSendMessage = async () => {
     if (!message.trim() || !sessionId || sending) return
 
     const userMessage = message.trim()
+    const imageToSend = selectedImage
+    const previewUrl = showImagePreview
     setMessage('')
     setSending(true)
 
     try {
       let response
-      if (selectedImage) {
+      if (imageToSend) {
         // Send image
-        response = await interactionsApi.image(sessionId, selectedImage)
+        response = await interactionsApi.image(sessionId, imageToSend)
         setSelectedImage(null)
         setShowImagePreview(null)
       } else {
@@ -135,13 +114,13 @@ export function ChildSessionPage() {
       }
 
       // Add user message immediately
-      setInteractions(prev => [...prev, {
-        id: 'temp-' + Date.now(),
+      setInteractions((prev) => [...prev, {
+        id: crypto.randomUUID(),
         session_id: sessionId,
-        type: selectedImage ? 'image' : 'text',
+        type: imageToSend ? 'image' : 'text',
         source: 'child',
-        input_text: message.trim(),
-        input_ref: selectedImage ? showImagePreview : null,
+        input_text: userMessage,
+        input_ref: imageToSend ? previewUrl : null,
         output_text: null,
         pedagogical_action: null,
         is_correct: null,
@@ -149,8 +128,8 @@ export function ChildSessionPage() {
       } as Interaction])
 
       // Add AI response
-      setInteractions(prev => [...prev, {
-        id: 'temp-' + Date.now() + 1,
+      setInteractions((prev) => [...prev, {
+        id: crypto.randomUUID(),
         session_id: sessionId,
         type: 'text',
         source: 'ai',
@@ -163,20 +142,18 @@ export function ChildSessionPage() {
       } as Interaction])
 
       // Update session stats
-      if (session) {
-        setSession((prev: Session | null) => prev ? {
-          ...prev,
-          total_interactions: prev.total_interactions + 2,
-          correct_answers: prev.correct_answers + (response.data.is_correct ? 1 : 0),
-          hints_given: prev.hints_given + (response.data.pedagogical_action === 'hint' ? 1 : 0),
-          recitations_completed: prev.recitations_completed + (response.data.pedagogical_action === 'recitation' ? 1 : 0),
-        } : null)
-      }
+      setSession((prev: Session | null) => prev ? {
+        ...prev,
+        total_interactions: prev.total_interactions + 2,
+        correct_answers: prev.correct_answers + (response.data.is_correct ? 1 : 0),
+        hints_given: prev.hints_given + (response.data.pedagogical_action === 'hint' ? 1 : 0),
+        recitations_completed: prev.recitations_completed + (response.data.pedagogical_action === 'recitation' ? 1 : 0),
+      } : null)
     } catch (error) {
       console.error('Failed to send message:', error)
       // Show error message
-      setInteractions(prev => [...prev, {
-        id: 'error-' + Date.now(),
+      setInteractions((prev) => [...prev, {
+        id: crypto.randomUUID(),
         session_id: sessionId,
         type: 'text',
         source: 'ai',
@@ -195,19 +172,19 @@ export function ChildSessionPage() {
   // Handle audio upload
   const sendAudio = async (file: File) => {
     if (!sessionId || sending) return
-    
+
     const error = validateAudioFile(file)
     if (error) {
       setAudioError(error)
       return
     }
-    
+
     setAudioError(null)
     setSending(true)
 
     try {
-      const response = await interactionsApi.audio(sessionId, file)
-      console.log('Audio response:', response.data)
+      // TODO Phase 3 : afficher la réponse STT dans le chat
+      await interactionsApi.audio(sessionId, file)
     } catch (error) {
       console.error('Failed to send audio:', error)
     } finally {
@@ -227,7 +204,7 @@ export function ChildSessionPage() {
         const blob = new Blob(chunks, { type: 'audio/webm' })
         const file = new File([blob], 'recording.webm', { type: 'audio/webm' })
         await sendAudio(file)
-        stream.getTracks().forEach(t => t.stop())
+        stream.getTracks().forEach((t) => t.stop())
       }
 
       setMediaRecorder(recorder)
@@ -249,26 +226,6 @@ export function ChildSessionPage() {
       e.preventDefault()
       handleSendMessage()
     }
-  }
-
-  // Format timestamp
-  const formatTime = (iso: string) => {
-    return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  }
-
-  // Get pedagogical action emoji
-  const getActionEmoji = (action: string | null) => {
-    const emojis: Record<string, string> = {
-      question: '❓',
-      hint: '💡',
-      validation: '✅',
-      recitation: '🎤',
-      encouragement: '💪',
-      reformulation: '🔄',
-      redirect: '🚫',
-      clarification: '🤔',
-    }
-    return emojis[action || ''] || '💬'
   }
 
   if (loading) {
@@ -317,12 +274,7 @@ export function ChildSessionPage() {
       <main className="flex-1 overflow-y-auto p-4 max-w-md mx-auto w-full pb-24" ref={messagesContainerRef}>
         <div className="space-y-4">
           {interactions.map((interaction) => (
-            <MessageBubble
-              key={interaction.id}
-              interaction={interaction}
-              getActionEmoji={getActionEmoji}
-              formatTime={formatTime}
-            />
+            <MessageBubble key={interaction.id} interaction={interaction} />
           ))}
 
           {/* Loading indicator */}
@@ -427,99 +379,5 @@ export function ChildSessionPage() {
         </div>
       )}
     </div>
-  )
-}
-
-// Message Bubble Component
-function MessageBubble({
-  interaction,
-  getActionEmoji,
-  formatTime,
-}: {
-  interaction: Interaction
-  getActionEmoji: (action: string | null) => string
-  formatTime: (iso: string) => string
-}) {
-  const isChild = interaction.source === 'child'
-  const isAI = interaction.source === 'ai'
-
-  if (!isChild && !isAI) return null
-
-  return (
-    <div className={`flex ${isChild ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[80%] ${isChild ? 'order-2' : 'order-1'}`}>
-        {/* Avatar for AI */}
-        {!isChild && (
-          <div className="flex items-end gap-2 mb-1">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
-              🤖
-            </div>
-          </div>
-        )}
-
-        <div className={`relative ${isChild ? 'text-right' : 'text-left'}`}>
-          <div
-            className={`inline-block px-4 py-2.5 rounded-2xl ${
-              isChild
-                ? 'bg-primary-600 text-white rounded-tr-sm'
-                : 'bg-white text-gray-900 rounded-tl-sm shadow-sm border border-gray-100'
-            }`}
-          >
-            {interaction.input_text && (
-              <p className="whitespace-pre-wrap">{interaction.input_text}</p>
-            )}
-            {interaction.output_text && (
-              <p className="whitespace-pre-wrap">{interaction.output_text}</p>
-            )}
-
-            {/* Pedagogical action badge */}
-            {interaction.pedagogical_action && (
-              <div className="mt-1.5 flex items-center gap-1 text-xs opacity-70">
-                <span>{getActionEmoji(interaction.pedagogical_action)}</span>
-                <span className="font-medium capitalize">{interaction.pedagogical_action}</span>
-                {interaction.is_correct !== null && (
-                  <>
-                    <span className="mx-1">|</span>
-                    <span className={interaction.is_correct ? 'text-green-600' : 'text-red-600'}>
-                      {interaction.is_correct ? '✅ Correct' : '❌ Essaie encore'}
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <p className={`text-xs mt-1 ${isChild ? 'text-right' : ''} text-gray-400`}>
-            {formatTime(interaction.created_at)}
-          </p>
-        </div>
-
-        {/* Avatar for child */}
-        {isChild && (
-          <div className="flex items-end gap-2 mb-1 ml-auto">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
-              👦
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// Input Tab Component
-function InputTab({ label, icon: Icon, active, onClick }: { label: string; icon: any; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex-1 flex flex-col items-center gap-1 py-2 px-2 rounded-xl transition-colors tap-highlight-none ${
-        active
-          ? 'bg-primary-100 text-primary-700'
-          : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
-      }`}
-    >
-      <Icon className="w-5 h-5" />
-      <span className="text-xs font-medium">{label}</span>
-    </button>
   )
 }
