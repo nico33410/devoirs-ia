@@ -180,7 +180,7 @@ async def bootstrap_admin() -> None:
 | Risque | Mitigation |
 |--------|------------|
 | Mot de passe par défaut faible | Validation longueur ≥ 16, warning log |
-| Variables d'env en clair dans logs | Jamais logger `password`, seulement `email` |
+| Variables d'env en clair dans logs | Jamais logger `password` fourni via env, seulement `email` (exception : mot de passe **généré**, logué une seule fois — voir §12) |
 | Admin créé sans le savoir | Log visible + print console explicite |
 | Désactivation bootstrap en prod | `ADMIN_BOOTSTRAP_DISABLED=true` |
 | Attaque timing sur bootstrap | Requête unique, index unique sur `is_admin` |
@@ -215,6 +215,117 @@ Si problème détecté :
 - [ ] Phase 1 discutée (`/gsd-discuss-phase 1`)
 - [ ] Plan détaillé (`/gsd-plan-phase 1`)
 - [ ] Exécution (`/gsd-execute-phase 1`)
+
+---
+
+## 10. Gestion de version (Versioning)
+
+| ID | Requirement | Verification |
+|----|-------------|--------------|
+| FR-9 | L'application affiche son numéro de version (ex: `v0.1.0`) dans l'interface | Bouton "À propos" sur la page d'accueil affichant la version |
+| FR-10 | Chaque commit de backend/frontend est tagué avec un numéro de version (semver) | `git tag v0.1.0`, `v0.1.1`, etc. |
+| FR-11 | La version est accessible via une variable d'environnement `APP_VERSION` | `settings.APP_VERSION` affiché dans l'UI |
+
+---
+
+## 11. Sign-off (répétée pour la version)
+
+- [ ] SPEC validée par l'équipe
+- [ ] Phase 1 discutée (`/gsd-discuss-phase 1`)
+- [ ] Plan détaillé (`/gsd-plan-phase 1`)
+- [ ] Exécution (`/gsd-execute-phase 1`)
+
+---
+
+## 12. Mot de passe admin généré — affiché dans les logs au premier démarrage
+
+### 12.1 Contexte
+
+Aujourd'hui `ADMIN_PASSWORD` est **obligatoire** (validator `config.py` : ≥ 16 caractères,
+valeur par défaut interdite) et le bootstrap **saute la création** si la variable est absente.
+Le mot de passe effectif n'apparaît jamais dans les logs (seuls email + ID sont logués, FR-6).
+
+Pour un déploiement personnel/familial (VPS), on veut qu'au **premier démarrage** :
+
+- si `ADMIN_PASSWORD` est défini → il est utilisé (comportement actuel, jamais logué) ;
+- si `ADMIN_PASSWORD` est **vide/absent** → un mot de passe **fort aléatoire est généré**,
+  utilisé pour créer l'admin, et **affiché une seule fois dans les logs de démarrage**
+  (visibles via `docker-compose logs api`), avec l'email admin.
+
+La rotation reste forcée à la première connexion (`must_change_password=true`, FR-4).
+
+### 12.2 Requirements (falsifiables)
+
+| ID | Requirement | Verification |
+|----|-------------|--------------|
+| FR-12 | Si `ADMIN_PASSWORD` vide/absent et bootstrap activé → générer un mot de passe aléatoire ≥ 20 caractères (`secrets.token_urlsafe(16)`) au lieu de sauter la création | Test unitaire : `ADMIN_PASSWORD=""` → admin créé |
+| FR-13 | Le mot de passe généré est logué **une seule fois** au démarrage (print + structlog), avec avertissement « affiché une fois, à changer à la première connexion » | Capture logs : contient le mot de passe généré + email |
+| FR-14 | Si `ADMIN_PASSWORD` est défini → utilisé tel quel et **jamais logué** (règle actuelle conservée) | Test unitaire : mot de passe absent des logs |
+| FR-15 | `config.py` : `ADMIN_PASSWORD` devient **optionnel** (chaîne vide autorisée) ; si non vide, les règles actuelles s'appliquent (≥ 16 caractères, pas une valeur de la liste noire) | Test : `ADMIN_PASSWORD=""` → `Settings` valide |
+| FR-16 | `ADMIN_BOOTSTRAP_DISABLED=true` → aucun changement de comportement (pas de génération, pas de log) | Test FR-8 conservé |
+
+### 12.3 Scénarios (Gherkin)
+
+```gherkin
+Scenario: Premier démarrage sans ADMIN_PASSWORD
+  Given DB vide et ADMIN_EMAIL="admin@test.com"
+  And ADMIN_PASSWORD non défini (vide)
+  When API démarre
+  Then Un admin est créé avec un mot de passe aléatoire ≥ 20 caractères
+  And Les logs contiennent "Mot de passe admin (affiché une seule fois) : <password>"
+  And must_change_password = true
+
+Scenario: ADMIN_PASSWORD fourni
+  Given ADMIN_PASSWORD="MonSuperPassword123!"
+  When API démarre
+  Then L'admin est créé avec ce mot de passe
+  And Le mot de passe n'apparaît PAS dans les logs
+```
+
+### 12.4 Algorithme (diff avec §5.2)
+
+```python
+# bootstrap.py — remplacement du bloc « if not email or not password: skip »
+generated_password: str | None = None
+if not password:
+    generated_password = secrets.token_urlsafe(16)  # ≥ 20 caractères
+    password = generated_password
+
+# ... création admin inchangée (must_change_password=True) ...
+
+# Log unique de fin de création
+if generated_password:
+    print(f"✅ Admin créé : {admin.email} (ID: {admin.id})")
+    print(f"🔑 Mot de passe admin (affiché UNE SEULE FOIS) : {generated_password}")
+    print("   ⚠️  CHANGEZ LE MOT DE PASSE À LA PREMIÈRE CONNEXION !")
+else:
+    print(f"✅ Admin créé : {admin.email} (ID: {admin.id})")
+    print("   ⚠️  CHANGEZ LE MOT DE PASSE À LA PREMIÈRE CONNEXION !")
+```
+
+`config.py` — validator `validate_admin_bootstrap` : ne plus exiger `ADMIN_PASSWORD` non
+vide ; ne vérifier longueur et liste noire que si la valeur est non vide.
+
+### 12.5 Security Considerations
+
+| Risque | Mitigation |
+|--------|------------|
+| Mot de passe en clair dans les logs | Affiché **une seule fois** (création initiale uniquement) ; rotation forcée `must_change_password` ; accès aux logs VPS restreint |
+| Logs collectés par un agrégateur (Loki/ELK) | Documenter : exclure les logs de bootstrap de l'agrégation, ou purger après la première connexion |
+| `ADMIN_PASSWORD` faible fourni via env | Règles actuelles conservées (≥ 16 caractères, liste noire) quand la variable est non vide |
+
+> ⚠️ Cette section **exceptionne** la règle §6 « Jamais logger password » : seul le mot de
+> passe **généré** (jamais connu à l'avance) est logué une fois ; celui fourni via env ne
+> l'est jamais.
+
+### 12.6 Fichiers impactés
+
+| Fichier | Action |
+|---------|--------|
+| `backend/app/bootstrap.py` | Génération + log unique du mot de passe |
+| `backend/app/config.py` | `ADMIN_PASSWORD` optionnel (validator assoupli si vide) |
+| `backend/tests/test_bootstrap_admin.py` | Tests FR-12 → FR-16 |
+| `.env.example` | Commentaire : `ADMIN_PASSWORD` optionnel (généré + loggé une fois si vide) |
 
 ---
 

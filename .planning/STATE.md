@@ -21,6 +21,9 @@
 | 2026-12-18 | Modération : Multi-couches (regex + Llama-Guard + LLM judge) | Défense en profondeur, configurable, explicable | Perspective API only, OpenAI Moderation only |
 | 2026-12-18 | Auth enfant : Code parent / QR / Magic link | Pas de mot de passe enfant, simplicité max | Compte enfant complet, OAuth |
 | 2026-12-18 | Déploiement : Docker Compose sur VPS | Simple, portable, pas de K8s complexity | Kubernetes, Serverless, PaaS |
+| 2026-12-24 | Mot de passe admin généré + affiché une seule fois dans les logs au 1er démarrage si ADMIN_PASSWORD vide | Spec §12 de 1-SPEC.md (FR-12→FR-16), tâche ROADMAP 1.11.7 — à implémenter dans une prochaine phase | Logger le MDP fourni via env (non sécurisé), MDP par défaut faible |
+| 2026-12-25 | LLM : `meta/llama-3.1-70b-instruct` (**EOL 2026-08-26**, HTTP 410) → `nvidia/nemotron-3.5-lightning-30b-a3b` | Testé sur NIM avec la clé du projet : chat OK + modération JSON structurée OK (budget 1500 tokens) ; MoE 30B-a3B = rapide/peu coûteux ; NVIDIA first-party | `google/gemma-3-12b-it` (404 : absent du compte), `nemotron-3-nano-omni-reasoning` (modération fail-closed à 500 tokens) |
+| 2026-12-26 | Config LLM neutre : `LLM_*` avec repli automatique sur l'héritage `NVIDIA_*` → tout fournisseur compatible OpenAI branchable via .env | Demande utilisateur (anti-lock-in après l'épisode EOL) ; le repli garantit « ne casse pas le fonctionnement actuel » | Adapters par fournisseur (SDK Anthropic…), provider hardcoded — YAGNI pour le MVP |
 
 ### Key Context for Future Sessions
 
@@ -80,17 +83,17 @@ OCR_LANGUAGE=fra
 WHISPER_MODEL=base        # tiny/base/small/medium/large
 ```
 
-### Current Status
-- **Phase** : 1 (Foundation & Infrastructure) - **TERMINÉE + TEST D'INTÉGRATION VALIDÉ**
-- **Next** : Phase 2 - Core Pedagogical AI Loop - **EN COURS (Waves 1-4 terminées)**
+### Current Status (mise à jour 2026-12-24 — audit code complet)
+- **Phase** : 1 (Foundation & Infrastructure) - TERMINÉE / Phase 2 - Core Pedagogical AI Loop - EN COURS (Waves 1-4 terminées)
+- **Next** : Phase 2 Wave 5 (test d'intégration SSE) puis Phase 3
 - **Blockers** : Aucun
-- **Sécurité** : 66 findings corrigés (2 critical, 17 high, 32 medium, 15 low)
-  - Reset password sécurisé : email lié au token, token à usage unique, plus de recherche dans tous les utilisateurs
+- **Tous les checks CI locaux sont VERTS** :
+  - Backend : pytest 13/13 ✅ · ruff ✅ · black --check ✅ · isort ✅ · mypy 1.20.2 (46 fichiers, 0 erreur, 0 warning) ✅
+  - Frontend : ESLint 0 problème (`--max-warnings 0`) ✅ · tsc + vite 6 build ✅ · PWA généré ✅
+  - Smoke test démarrage API : uvicorn → /health 200 · / 200 · /docs 200 · bootstrap admin créé sur DB fraîche ✅
+- **Sécurité** : 66 findings corrigés (2 critical, 17 high, 32 medium, 15 low) + audit 2026-12-24 (section dédiée ci-dessous)
 - **Tests backend** : 13/13 passent (auth + bootstrap_admin + pédagogique_agent)
-- **Audit sécurité backend** : 49 → 29 vulnérabilités restantes (transitives uniquement, non bloquantes)
-- **Audit sécurité frontend** : 14 → 4 vulnérabilités (modérées, transitives, non bloquantes)
-- **Test d'intégration complet** : ✅ `docker-compose up -d` → admin créé → login → first-login → dashboard
-- **Routes sessions/interactions** : ✅ Décommentées (étaient en commentaire, causaient 404)
+- **Audit sécurité frontend** : 4 vulnérabilités modérées restantes (transitives `vite-plugin-pwa` → `workbox-build` → glob/minimatch, **build-time uniquement**, jamais shippées au navigateur ; CI ne bloque que sur `high`)
 
 ### Décisions prises Phase 1
 - Modèle NVIDIA : `meta/llama-3.1-70b-instruct` (verrouillé dans .env.example)
@@ -138,11 +141,116 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 - `backend/tests/test_pedagogical_agent.py` - Tests avec MockLLMPort (7 tests)
 - `frontend/src/pages/auth/ResetPasswordPage.tsx` - Email extrait de l'URL et envoyé dans la requête reset
 
+### Audit code & corrections — 2026-12-24
+
+**Bugs runtime critiques corrigés :**
+- `api/v1/__init__.py` : `alerts` utilisé sans import → **API impossible à démarrer** (NameError à l'import)
+- `api/v1/interactions.py` : imports manquants (`datetime`, `PedagogicalPromptBuilder`) + `Annotated[..., Depends()]` combiné à `= Depends()` sur /image et /audio → FastAPI rejetait les routes à l'import
+- `get_nvidia_client()` retournait le client OpenAI **brut** au lieu de `NVIDIAClient` → AttributeError garanti sur /interactions/text, modération et summary. Corrigé : `get_nvidia_client()` → singleton `NVIDIAClient`, `_get_openai_client()` privé
+- `get_pedagogical_agent()` créait un agent **par requête** → historique de conversation + fading jamais partagés entre les tours. Corrigé : singleton paresseux
+- Streaming SSE : contexte de session jamais sauvegardé (historique perdu entre tours), interaction IA sans `pedagogical_action`/`is_correct`, compteurs incomplets → corrigé via `use_case.prepare()` / `commit_session()` + `agent.finalize_stream()`
+- Streaming : `str(e)` interne fuit au client enfant → log serveur + message générique `[ERROR]`
+- `ProtectedRoute.tsx` : `useEffect` après early returns → crash React (Rules of Hooks) → dérive `useMemo`
+- `nvidia_client.moderate_content` : `result.get(...)` appelé sur une `str` dans le handler JSONDecodeError → AttributeError ; corrigé
+- `ocr.py` : normalisation OCR avec clés ASCII dupliquées (guillemets typographiques jamais réellement implémentés, F601) → escapes unicode explicites `\u201c` etc.
+- `sessions.py` / `alerts.py` : `datetime.utcnow()` déprécié + risque TypeError naive/aware → `datetime.now(timezone.utc)` (+ normalisation tz côté SQLite)
+- `config.py` : origines CORS dev ajoutées **même en production** → conditionné à `env != production`
+- `conftest.py` : override de `get_session` sans effet (les routes dépendent de `get_db`) → override corrigé
+- Frontend : 5 × `no-explicit-any` (→ `LucideIcon`, `Session[]`, `extractErrorMessage(err: unknown)`), warnings `exhaustive-deps` (→ `useCallback`), IDs temporaires collisionnants (→ `crypto.randomUUID()`), deps `useMemo` de RegisterPage extraites
+
+**Refactorisations :**
+- `SessionPage.tsx` (525 lignes) découpé : `components/child/MessageBubble.tsx`, `components/child/InputTab.tsx`, `utils/fileValidation.ts`, `utils/pedagogy.ts`
+- `interactions.py` : helpers `_get_active_session` + `_update_session_counters` (DRY), dépendances explicites (`get_nvidia_adapter`)
+- `pedagogical_agent.py` : plus d'accès aux私有 du use case — API publique `prepare` / `finalize_stream`
+- `ports.py` : `PedagogicalLLMPort` segregé en `chat_completion` + `stream_completion` (ISP) ; corps `raise NotImplementedError`
+- Modèles SQLAlchemy : imports `TYPE_CHECKING` (résolution mypy des annotations croisées `Mapped["Child"]` etc.)
+- Schemas Pydantic : `class Config` déprécié → `ConfigDict(from_attributes=True)` (5 fichiers)
+
+**Outillage & dépendances :**
+- `frontend/.eslintrc.cjs` CRÉÉ (n'existait jamais dans le repo → `npm run lint` et la CI échouaient) + override react-refresh pour `src/contexts/*`
+- `frontend/src/vite-env.d.ts` CRÉÉ (types `import.meta.env` ; fix TS2339 `VITE_APP_VERSION` + TS2687)
+- `package-lock.json` resynchronisé via `npm install` (node_modules avait vite 5.4.21 / PWA 0.19.8 alors que le lock portait 6.4.6 / 2.0.0 → `npm ci` de la CI échouait)
+- `backend/pyproject.toml` CRÉÉ (isort profile=black, mypy overrides celery)
+- `backend/.venv` recréé (cassé : pyvenv.cfg manquant, quasi aucun paquet installé)
+- Déps bumpées (testées, tout vert) : fastapi 0.115.0→0.168.4, starlette 1.11.2, uvicorn 0.58.0, httpx 0.29.0, pydantic 2.8.2→2.14.4, pydantic-settings 2.16.4, sqlalchemy 2.0.30→2.1.10, alembic 1.20.1, asyncpg 0.32.0, celery 5.7.0, redis 8.2.1, structlog 26.1.0, tenacity 9.2.1, openai 1.30.1→1.109.1, mypy 1.10.0→1.20.2, + mineures (PyYAML, email-validator, aiosmtplib, python-dotenv, python-jose, prometheus-client, python-json-logger, python-multipart, click)
+- `passlib` retiré de requirements.txt (inutilisé — bcrypt appelé directement) ; `types-PyYAML` ajouté
+- `requirements-dev.txt` : pin `httpx==0.27.0` dupliqué retiré (entrait en conflit avec `httpx==0.29.0` de requirements.txt → `ResolutionImpossible`, **build Docker api échouait**) ; build Docker `api` vérifié ✅ après fix
+- Migrations Alembic renommées `0001_…` → `0004_…` (**noms de fichiers uniquement** — les IDs de révision internes gardent les dates, compatibles DB existantes ; chaîne `alembic history` revérifiée, head unique) ; `alembic.ini` : `file_template` sans préfixe date pour les futures migrations
+- Bumps breaking volontairement reportés (phase dédiée) : openai 2+/3+, pytest 9 + pytest-asyncio 1.5, ruff 0.17, black 26, isort 9, ESLint 9 (flat config), vite-plugin-pwa 1.1.0
+
+**Spec GSD mise à jour :**
+- `1-SPEC.md` : nouvelle section **§12 « Mot de passe admin généré — affiché dans les logs au premier démarrage »** (FR-12→FR-16, scénarios Gherkin, algorithme, sécurité) + exception à la règle « jamais logger password » dans §6
+- `ROADMAP.md` : tâche **1.11.7** ajoutée sous Admin Bootstrap
+
+**Smoke test démarrage (DB fraîche, backend/data/app.db) :**
+`Admin cree : test@admin.com (ID: a999f245…)` + « CHANGEZ LE MOT DE PASSE » + /health 200 ✅
+
+### Bug « création de compte ne fonctionne pas » — corrigé et vérifié (2026-12-24, post-audit)
+
+Symptômes : `Uncaught ZodError` à la saisie dans le formulaire + blocage CORS `(null)` sur `POST /api/v1/auth/register`.
+
+Causes racines (4, indépendantes) et correctifs :
+1. **SQLAlchemy 2.1 a rendu `greenlet` optionnel** (déplacé dans l'extra `[asyncio]`) → `ImportError` au boot → **API down dans Docker** (d'où le CORS `(null)`). Fix : `sqlalchemy[asyncio]==2.1.10`.
+2. **`bcrypt` était une dépendance transitive de `passlib`** (retiré car inutilisé) → `ModuleNotFoundError` dans l'image Docker. Fix : `bcrypt==5.1.0` déclaré explicitement dans requirements.txt.
+3. **`@hookform/resolvers@3` incompatible avec `zod@4`** (support Zod v4 ajouté dans resolvers v5+) → ZodError non capturés + resolver défaillant au submit. Fix : `@hookform/resolvers@7.0.27`.
+4. **`ResetPasswordPage`** : `email` (query string de l'URL) injecté à tort dans le type du form (`& { email: string }`) — masqué par le typage flou de resolvers v3, révélé par v7 (`tsc` échouait). Fix : type = `z.infer<schéma>`, email utilisé depuis la closure du composant.
+
+Correctifs annexes : healthcheck frontend dev dans `docker-compose.override.yml` (vite HTTP :5173 au lieu du check prod nginx HTTPS) ; ligne `version: '3.8'` obsolète retirée de `docker-compose.yml`.
+
+Vérification bout-en-bout (curl sur la stack Docker) : préflight CORS **200** ✅ · `POST /auth/register` **201** ✅ · `POST /auth/login` → **JWT** ✅ · email doublon **400** ✅ · admin bootstrap Docker créé ✅ · tsc/lint/build frontend **verts** ✅ · resolvers 7 présent dans le conteneur ✅.
+
+Artefact de test en base : `parent-test-20261224@example.com` (à supprimer via l'admin ou en BDD si gêne).
+
+### Session 2026-12-25 — Dashboard 500, modèle LLM EOL, page Enfants
+
+Bugs corrigés et vérifiés en direct sur la stack Docker :
+- **`/dashboard/overview` → 500** : `datetime.utcnow()` (naïf) comparé à `started_at` aware (PostgreSQL) → `TypeError: can't compare offset-naive and offset-aware`. Fix : `datetime.now(timezone.utc)` + helper `_ensure_utc` (normalise le naïf SQLite → UTC). **Vérifié : 200 avec enfant + session (`total_sessions=1 today=1`).**
+- **Modèle LLM EOL** : `meta/llama-3.1-70b-instruct` → **410 Gone** (fin de vie 2026-08-26) → 500 sur `POST /interactions/text` (mode enfant). Bascule vers `nvidia/nemotron-3.5-lightning-30b-a3b` (testé : chat OK + modération JSON OK à 1500 tokens) dans `config.py`, `docker-compose.yml` (api + worker), `.env.example`, README. **Reste : `NVIDIA_MODEL` dans le `.env` racine (fichier secret — non modifié sans accord utilisateur), puis `docker compose up -d api worker`.**
+- **`moderate_content`** : `max_tokens` 500 → 1500 (les modèles reasoning épuisaient le budget → JSON vide/tronqué → fail-closed systématique).
+- **Erreurs IA → 502 lisible** : `OpenAIError` attrapée dans `/interactions/text` → `HTTPException(502, detail lisible)` — en-têtes CORS présents (contrairement au 500 du `ServerErrorMiddleware`, opaque pour le navigateur). **Vérifié : 502 propre.**
+- **`maintenance.py` / `email.py`** : `utcnow()` restants → aware ; cutoff fichiers en heure locale (cohérent avec les mtime) ; imports en tête de fichier.
+- **Page Enfants (factorisation demandée)** : `onEdit={() => {}}` (clic « Modifier » sans effet) → **`ChildForm` partagé avec le Dashboard** : création avec **champ âge** + édition câblée (`updateChild` + `fetchChildren`) ; `key={editingChild.id}` sur `ChildForm` (état obsolète en changeant d'enfant — bug latent également corrigé dans Dashboard).
+- Checks : backend ruff/mypy **0 erreur**/pytest **13-13** ; frontend lint **0 problème** + build OK.
+
+Artefacts de test en base (session 2) : parent `parent-test-20261224@example.com`, enfant « TestAudit », session associée.
+
+### Session 2026-12-26 — Reset mot de passe (3 bugs) + renommage LLM neutre
+
+**Bugs reset password (signalés par l'utilisateur : « ne fonctionne pas » + 422 email) :**
+1. **Lien de reset sans email** : le frontend lit `searchParams.get('email')` → `''` → 422 « value is not a valid email address ». Fix : le lien porte `?token=...&email=<quoted>` (`_send_password_reset_email`).
+2. **SQLite naive/aware** : SQLite perd l'offset tz au round-trip (prouvé : `tzinfo: None` sur rechargement frais) → `TypeError` dans le contrôle d'expiration → **tout reset était en 500 sur SQLite** (DB par défaut du MVP !). Le stack utilisateur (PostgreSQL) était épargné — d'où le symptôme 422 seul. Fix : normalisation UTC avant comparaison dans `reset_password`. Cause racine découverte en TDD (le test lâchait la référence user → GC → rechargement SQLite).
+3. **Log dev : token seul** → le log développeur affiche désormais le **lien complet** (`docker compose logs api`) — flux dev en copie-colonne.
+- Frontend : `ResetPasswordPage` refuse les liens sans token OU sans email (message clair + bouton « Faire une nouvelle demande » → `/forgot-password`) au lieu d'un 422 cryptique. Les anciens liens (token seul) sont donc traités proprement.
+
+**Sécurité vérifiée par tests** (demande utilisateur : « chaque token ne permet de réinitialiser que l'email pour lequel il a été créé ») :
+- `test_reset_token_bound_to_its_email` : token d'ALICE refusé sur le compte BOB (qui possède SON propre token valide) → 400, mot de passe de BOB inchangé ; chaque token continue de fonctionner sur SON compte.
+- `test_reset_token_single_use` : rejouer un token utilisé → 400 ; une nouvelle demande génère un nouveau token, l'ancien reste mort.
+- `test_reset_token_expired` : token > 1h → 400 « Token expiré ».
+- `test_forgot_password_link_contains_token_and_email` : régression sur le format du lien.
+- **Backend : 17/17 tests, ruff / mypy / black / isort verts.**
+
+**LLM neutre côté fournisseur (approuvé par l'utilisateur) :**
+- `config.py` : `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_TIMEOUT` / `LLM_MAX_RETRIES` avec **repli automatique sur `NVIDIA_*`** (les .env existants continuent de fonctionner). Défauts : NVIDIA NIM + `nvidia/nemotron-3.5-lightning-30b-a3b`.
+- Renommages (git mv, historique préservé) : `NVIDIAClient` → `LLMClient` (`services/llm_client.py`), `NVIDIAAdapter` → `OpenAICompatibleAdapter` (`infrastructure/pedagogical/openai_adapter.py`), `get_nvidia_client` → `get_llm_client`, `get_nvidia_adapter` → `get_llm_adapter`. Imports mis à jour (agent, interactions, moderation, summary, tests).
+- `docker-compose.yml` (api + worker) : passsthrough `LLM_*` + `NVIDIA_*` (héritage).
+- `.env.example` : **presets fournisseurs** (NVIDIA NIM, OpenRouter, Groq, Ollama local via `host.docker.internal`) + section héritée. README mis à jour.
+- Caveats fournisseurs : modération en `json_schema` (fallback parsing déjà présent), Anthropic via endpoint compatible OpenAI ou OpenRouter.
+- **Reste côté utilisateur** : mettre `LLM_API_KEY`/`LLM_BASE_URL`/`LLM_MODEL` dans le `.env` racine (ou juste corriger `NVIDIA_MODEL` — le repli le reprend ; l'ancienne valeur est EOL → chat IA en 502 tant que non corrigé), puis `docker compose up -d api worker`.
+
+**Constats environment / non bloquants (à traiter) :**
+- `backend/.env` : `JWT_SECRET` < 64 caractères + `ADMIN_PASSWORD` = valeur refusée par le validator → l'API locale refuse de démarrer sans override d'env. La spec §12 (ADMIN_PASSWORD optionnel + génération) débloquera ce cas ; le `.env` racine (docker) n'a pas pu être vérifié (secret guard)
+- `backend/data/app.db.pre-audit-backup` : ancienne DB dev (schéma pré-`reset_token_hash`) mise de côté ; `create_all` ne migre pas les colonnes → Alembic requis sur DB existante
+- `celery_app.control.inspect().ping()` dans le lifespan : ~4-5 s de démarrage perdus si Redis absent (géré par try/except, warning seul)
+- `HomePage.tsx` : `sessionsApi.list({ child_id: childCode })` envoie le CODE enfant là où l'API attend un UUID (incohérence contrat, phase 5)
+- Type frontend `ChildWithStats.favorite_subject` absent de la réponse backend `/children`
+- Reset password : token dans le query string de l'URL email (fuite possible via logs/referrer) — durcissement ultérieur
+- Coverage CI `--cov-fail-under=80` : non vérifiée localement (13 tests, périmètre réduit) — risque d'échec CI à surveiller
+
 ### Next Actions
-1. ✅ **Exécuter tests Phase 2** : 13/13 passent (auth + bootstrap + pédagogique)
-2. ✅ **Wave 2** (2.9-2.12) : Stratégies de guidage, détection réponse correcte, fading, refus hors périmètre
-3. ✅ **Wave 3** (2.13-2.14) : Mode récitation (texte) - déjà dans system prompt + analyseur
-4. ✅ **Wave 4** (2.15-2.17) : Endpoint streaming SSE - implémenté (POST /text/stream)
-5. 🔄 **Wave 5** (2.18-2.22) : Tests unitaires faits (7 tests) ; test d'intégration SSE en attente
-6. **Sécurité** : Reset password corrigé (email + token lié à l'utilisateur)
-7. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)
+1. ✅ **`.env` racine (utilisateur) — FAIT 2026-12-26** : `LLM_API_KEY` (clé utilisateur) + `LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b` en place ; config résolue vérifiée dans le conteneur ; **chat IA fonctionnel de bout en bout, restrictions pédagogiques appliquées** (confirmation utilisateur + vérif config)
+2. ✅ **Audit code 2026-12-24 + session 2026-12-25** : tous checks verts, bugs corrigés et vérifiés en direct (détails ci-dessus)
+3. 🔄 **Spec §12 / ROADMAP 1.11.7** : implémenter « mot de passe admin généré + loggé une fois au 1er démarrage » (ADMIN_PASSWORD optionnel) — débloquera aussi le `.env` local backend
+4. **Wave 5 Phase 2** : test d'intégration SSE (vérifier que le contexte session survit entre 2 tours en streaming)
+5. **Corrections Mineures** : HomePage `child_id`/`child_code`, champ `favorite_subject` backend, coverage CI 80%
+6. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)
+7. **Phase dédiée bumps breaking** : openai 2+, pytest 9, ESLint 9, ruff 0.17, black 26

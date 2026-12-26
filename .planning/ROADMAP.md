@@ -5,7 +5,7 @@
 | Phase | Name | Duration | Status | Dependencies |
 |-------|------|----------|--------|--------------|
 | 1 | Foundation & Infrastructure | 1-2 semaines | ✅ Done | - |
-| 2 | Core Pedagogical AI Loop | 2-3 semaines | ⏳ Pending | 1 |
+| 2 | Core Pedagogical AI Loop | 2-3 semaines | 🔄 En cours (Waves 1-4 terminées, Wave 5 partielle — voir STATE.md) | 1 |
 | 3 | Multimodal Input Pipeline | 2-3 semaines | ⏳ Pending | 1, 2 |
 | 4 | Safety & Parental Alerts | 1-2 semaines | ⏳ Pending | 1, 2 |
 | 5 | Child Frontend (PWA) | 2-3 semaines | ⏳ Pending | 2, 3 |
@@ -38,6 +38,7 @@
     - [ ] 1.11.4 Variables d'env dans `.env.example` (ADMIN_EMAIL, ADMIN_PASSWORD, etc.)
     - [ ] 1.11.5 Tests unitaires bootstrap (création, idempotence, disabled, interactive)
     - [ ] 1.11.6 Frontend : écran rotation mot de passe première connexion
+    - [ ] 1.11.7 **Mot de passe admin généré** : si `ADMIN_PASSWORD` vide/absent → générer un mot de passe fort aléatoire (≥ 20 car.) et l'afficher **une seule fois** dans les logs au premier démarrage (spec §12, FR-12 → FR-16) ; `config.py` : `ADMIN_PASSWORD` devient optionnel
 
 ### Definition of Done
 - `docker-compose up -d` → API sur :8000, Frontend sur :3000, DB accessible
@@ -245,31 +246,10 @@
 | Adoption enfant faible (UX complexe) | Moyenne | Haute | Tests utilisateurs dès phase 5, itérations rapides, gamification |
 | RGPD/COPPA non-conformité | Faible | Critique | Review juridique phase 7, privacy by design, DPIA |
 
-### Phase 8: 1 Foundation & Infrastructure
-
-**Goal:** [To be planned]
-**Requirements**: TBD
-**Depends on:** Phase 7
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (run /gsd-plan-phase 8 to break down)
-
-### Phase 9: 2 Core Pedagogical AI Loop
-
-**Goal:** [To be planned]
-**Requirements**: TBD
-**Depends on:** Phase 8
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (run /gsd-plan-phase 9 to break down)
-
 ---
 
 ## Next Steps
 
-1. **Valider cette roadmap** → ajuster phases/durée
-2. **Lancer Phase 1** : `/gsd-discuss-phase 1` pour clarifier l'approche technique
-3. **Puis** : `/gsd-plan-phase 1` → plan détaillé avec tâches atomiques
-4. **Puis** : `/gsd-execute-phase 1` → exécution
+1. **Phase 2 (en cours)** : terminer Wave 5 (tests 50 cas + intégration SSE — tasks 2.18 → 2.22), puis `/gsd-verify-work 2`
+2. **Puis** : `/gsd-discuss-phase 3` → Multimodal Input Pipeline (OCR, STT, pipeline unifié)
+3. **Tâche 1.11.7 / spec §12** : mot de passe admin généré + loggé une fois au 1er démarrage — à planifier dans une prochaine phase

@@ -64,11 +64,13 @@ backend/
 ├── alembic/
 │   ├── env.py                        # Configuration environnement Alembic (charge DATABASE_URL depuis settings,
 │   │                                 # target_metadata = Base.metadata, migrations online async)
-│   └── versions/                     # Fichiers de migration (3 révisions)
-│       ├── 20261218_225000_initial_schema.py
+│   └── versions/                     # Fichiers de migration (4 révisions — renommées 0001-0004 le 2026-12-24 ;
+│       │                             # les IDs de révision internes conservent les anciennes dates, DB compatibles)
+│       ├── 0001_initial_schema.py                   (rév. 20261218_225000)
 │       │   (9 ENUM types + 6 tables : users, children, sessions, interactions, alerts, progressions)
-│       ├── 20261219_000000_add_must_change_password_to_user.py
-│       └── 20261220_143000_add_reset_token_to_user.py
+│       ├── 0002_add_must_change_password_to_user.py (rév. 20261219_000000)
+│       ├── 0003_add_reset_token_to_user.py          (rév. 20261220_143000)
+│       └── 0004_add_child_code_to_children.py       (rév. 20261223_000000)
 ├── app/
 │   ├── __init__.py                   # Package backend (vide)
 │   ├── main.py                       # Point d'entrée FastAPI : lifespan (init_db, bootstrap_admin, ping Celery),

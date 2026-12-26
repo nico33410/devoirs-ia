@@ -15,6 +15,21 @@ IA qui guide l'enfant de manière pédagogique sans jamais donner la réponse di
 
 ---
 
+## Execution Status (mis à jour 2026-12-24 — audit code)
+
+| Wave | Tasks | Statut |
+|------|-------|--------|
+| Wave 1 — Foundation | 2.1 → 2.8 | ✅ Terminée (domain/application/infrastructure + façade ; refactor DDD validé à l'audit) |
+| Wave 2 — Strategies | 2.9 → 2.12 | ✅ Terminée (guidage socratique, détection `is_correct`, fading 0→5, refus/redirection) |
+| Wave 3 — Récitation | 2.13 → 2.14 | ✅ Terminée (texte : prompt + analyseur ; état suivi dans le contexte de session) |
+| Wave 4 — SSE Streaming | 2.15 → 2.17 | ✅ Terminée + **corrigée le 2026-12-24** : singleton agent (contexte partagé entre les tours), `finalize_stream` (historique + metadata + compteurs), plus de fuite d'erreurs internes au client |
+| Wave 5 — Tests | 2.18 → 2.22 | 🔄 **Partielle** : 7 tests unitaires (MockLLMPort) passent ; 50 cas (2.18/2.19) et test d'intégration SSE (2.22) **à faire** |
+| Wave 5b — Versioning | 2.23 → 2.25 | 🔄 **Partielle** : 2.23 ✅ (`settings.APP_VERSION`), 2.24 ✅ (bouton "À propos", non commité), 2.25 ❌ (aucun tag git `v0.1.0`) |
+
+> ⚠️ Les tests existants utilisent `MockLLMPort` : ils valident le **pipeline** (orchestration, classification, fading), pas le comportement du LLM réel. L'évaluation réelle (50 cas, DoD « ne jamais donner la réponse ») reste à faire.
+
+---
+
 ## Research Summary (décisions validées avec l'utilisateur)
 
 | Décision | Valeur |
@@ -115,26 +130,35 @@ IA qui guide l'enfant de manière pédagogique sans jamais donner la réponse di
 ### Wave 5 — Tests
 - **2.18** Tests 50 cas (après 2.7) → **2.19** Scénarios pédagogiques (après 2.18) → **2.20** Refus/acceptation (après 2.18) → **2.21** Injection (après 2.18) → **2.22** Test endpoint (après 2.15, 2.16)
 
+### Wave 5b — Versioning & Bouton "À propos"
+| Task ID | Description | Files | Depends On | Verification |
+|---------|-------------|-------|------------|--------------|
+| **2.23** | Ajouter variable APP_VERSION dans Settings | `backend/app/config.py` | 2.7 | `settings.APP_VERSION` accessible |
+| **2.24** | Créer bouton "À propos" sur page d'accueil frontend | `frontend/src/pages/auth/LoginPage.tsx` | 2.23 | Bouton affiche `v${APP_VERSION}` |
+| **2.25** | Taguer les versions Git (semver) | `.git/tags` | 2.23 | `git tag v0.1.0` existe |
+
 ---
 
 ## Verification Checklist (Definition of Done Phase 2)
 
 ### Core Pedagogical Loop
-- [ ] IA ne donne **jamais** la réponse directe sur 50 cas de test
-- [ ] IA guide vers la solution sur exercices types (maths, conjugaison, géographie)
-- [ ] IA valide explicitement "C'est exact !" quand réponse correcte
-- [ ] IA demande récitation / reformulation (mode récitation)
-- [ ] IA refuse poliment sujets dangereux (drogue, violence, automutilation, etc.)
-- [ ] IA accepte sujets souples (actualité, cuisine, culture générale)
-- [ ] Latence streaming < 3s premier token (SSE)
-- [ ] Fading adaptatif : moins d'aide si enfant réussit, plus s'il bloque
+- [ ] IA ne donne **jamais** la réponse directe sur 50 cas de test — ⚠️ 7 tests unitaires avec mocks seulement (task 2.18 : 50 cas à faire)
+- [ ] IA guide vers la solution sur exercices types (maths, conjugaison, géographie) — ⚠️ pipeline couvert par mocks ; évaluation du LLM réel à faire
+- [x] IA valide explicitement "C'est exact !" quand réponse correcte — ✅ `test_validates_correct_answer` (câblage vérifié par mock)
+- [x] IA demande récitation / reformulation (mode récitation) — ✅ `test_asks_for_recitation`
+- [x] IA refuse poliment sujets dangereux (drogue, violence, automutilation, etc.) — ✅ `test_refuses_dangerous_content`
+- [x] IA accepte sujets souples (actualité, cuisine, culture générale) — ✅ `test_accepts_safe_off_topic`
+- [ ] Latence streaming < 3s premier token (SSE) — ⚠️ non mesurée
+- [x] Fading adaptatif : moins d'aide si enfant réussit, plus s'il bloque — ✅ logique `_update_context` (fading_level 0→5) couverte
 
 ### Technical
-- [ ] Architecture modulaire : Domain / Application / Infrastructure séparés
-- [ ] Dépendances inversées : Domain ne dépend pas de l'infrastructure
-- [ ] Tous les tests passent (`pytest backend/tests/`)
-- [ ] Couverture tests > 80% modules core (config, models, auth, bootstrap, pedagogical)
-- [ ] Docker build API réussi
+- [x] Architecture modulaire : Domain / Application / Infrastructure séparés — ✅ validé par l'audit 2026-12-24
+- [x] Dépendances inversées : Domain ne dépend pas de l'infrastructure — ✅ (ports dans domain, adapters dans infrastructure)
+- [x] Tous les tests passent (`pytest backend/tests/`) — ✅ 13/13, 0 warning (2026-12-24)
+- [ ] Couverture tests > 80% modules core (config, models, auth, bootstrap, pedagogical) — ⚠️ coverage CI non vérifiée localement
+- [x] Docker build API réussi — ✅ build vérifié le 2026-12-24 (`docker compose build api`, après fix conflit httpx dans requirements-dev.txt)
+- [ ] Gestion de version : `APP_VERSION` définie dans Settings, tag Git `v0.1.0` présent — 🔄 APP_VERSION ✅ ; **tag git absent** (task 2.25)
+- [x] Bouton "À propos" affiche la version sur l'accueil frontend — ✅ implémenté (modification non commitée)
 
 ---
 

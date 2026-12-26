@@ -7,6 +7,12 @@
 - **Duration**: 1-2 semaines
 - **Max Parallel Waves**: 2
 
+## Execution Status (mis à jour 2026-12-24)
+
+**Phase 1 : TERMINÉE** — confirmée par l'audit 2026-12-24 : smoke test bootstrap admin sur DB fraîche ✅, 13/13 tests ✅, ruff/black/isort/mypy ✅, API démarrée (uvicorn + /health 200) ✅.
+Non re-vérifiés cette session : stack Docker Compose complète, E2E Playwright frontend, GitHub Actions (les fixes 2026-12-24 debloquent au passage le build Docker — conflit httpx).
+Post-audit : la tâche **1.11.7 / spec §12** (mot de passe admin généré + loggé une fois) n'est pas couverte par ce plan — à planifier dans une prochaine phase.
+
 ---
 
 ## Task Decomposition (Atomic, 1 task = 1 commit)
