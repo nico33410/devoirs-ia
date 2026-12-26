@@ -15,7 +15,7 @@ pytest-mock==3.13.0
 ruff==0.4.6
 mypy==1.20.2  # bumpé : 1.10 incompatible avec les stubs SQLAlchemy 2.1 (untyped-decorator)
 black==24.4.2
-isort==5.13.2
+isort==9.0.2
 pre-commit==3.7.1
 
 # Type stubs
