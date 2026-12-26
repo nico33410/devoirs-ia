@@ -1,20 +1,21 @@
 # Devoirs IA - Auth Endpoints
 # Inscription, connexion, refresh token, reset password
 
-from datetime import datetime, timedelta, timezone
-from typing import Annotated
 import re
-import uuid
 import secrets
-import structlog
+import uuid
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jose import jwt, JWTError
-import bcrypt
 import aiosmtplib
-from pydantic import BaseModel, EmailStr, Field, field_validator
+import bcrypt
+import structlog
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -75,8 +76,7 @@ class UserResponse(BaseModel):
     must_change_password: bool = False
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class RefreshTokenRequest(BaseModel):
@@ -121,7 +121,9 @@ class ResetPasswordRequest(BaseModel):
 
 # Password hashing
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+    return bcrypt.checkpw(
+        plain_password.encode("utf-8"), hashed_password.encode("utf-8")
+    )
 
 
 def get_password_hash(password: str) -> str:
@@ -138,21 +140,21 @@ def verify_reset_token(token: str, token_hash: str) -> bool:
     return bcrypt.checkpw(token.encode("utf-8"), token_hash.encode("utf-8"))
 
 
-# OAuth2 scheme
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
-
-
 # Utilities
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
     to_encode.update({"exp": expire, "type": "access"})
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    expire = datetime.now(timezone.utc) + timedelta(
+        days=settings.REFRESH_TOKEN_EXPIRE_DAYS
+    )
     to_encode.update({"exp": expire, "type": "refresh"})
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
@@ -167,7 +169,9 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+        payload = jwt.decode(
+            token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM]
+        )
         if payload.get("type") != "access":
             raise credentials_exception
         sub: str | None = payload.get("sub")
@@ -188,7 +192,9 @@ async def get_current_user(
 
 
 # Routes
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+)
 async def register(user_data: UserCreate, db: Annotated[AsyncSession, Depends(get_db)]):
     """Inscription d'un nouveau parent"""
     try:
@@ -266,7 +272,13 @@ async def login(login_data: LoginRequest, db: Annotated[AsyncSession, Depends(ge
 
 async def _send_password_reset_email(email: str, token: str) -> None:
     """Envoie un email avec le lien de réinitialisation de mot de passe."""
-    reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
+    # Le lien porte token ET email : le frontend les lit depuis l'URL
+    # (searchParams). Sans email dans le lien, le reset échoue en 422
+    # « value is not a valid email address ».
+    reset_url = (
+        f"{settings.FRONTEND_URL}/reset-password"
+        f"?token={token}&email={quote(email, safe='')}"
+    )
     message = EmailMessage()
     message["From"] = settings.ALERT_FROM_EMAIL
     message["To"] = email
@@ -299,7 +311,12 @@ L'équipe Devoirs IA
         )
     except Exception as e:
         if settings.ENVIRONMENT == "development":
-            logger.warning("Email non envoyé (mode développement) - Token de réinitialisation : %s", token)
+            # Dev : pas de SMTP → le lien COMPLET est loggué pour copie
+            # directe (docker compose logs api), token ET email inclus.
+            logger.warning(
+                "Email non envoyé (mode développement) - lien de réinitialisation : %s",
+                reset_url,
+            )
         else:
             logger.error("Failed to send reset email: %s", str(e), exc_info=True)
             raise HTTPException(
@@ -314,16 +331,18 @@ async def forgot_password(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Demande de réinitialisation de mot de passe.
-    
+
     Envoie un email avec un lien à usage unique pour réinitialiser le mot de passe.
     Retourne 200 même si l'email n'existe pas (pour éviter l'énumération d'emails).
     """
     result = await db.execute(select(User).where(User.email == request.email))
     user = result.scalar_one_or_none()
-    
+
     if user is None:
         # Ne pas révéler si l'email existe ou non
-        return {"message": "Si cet email existe, un lien de réinitialisation a été envoyé."}
+        return {
+            "message": "Si cet email existe, un lien de réinitialisation a été envoyé."
+        }
 
     # Générer un token unique et aléatoire
     token = secrets.token_urlsafe(32)
@@ -347,9 +366,7 @@ async def reset_password(
 ):
     """Réinitialise le mot de passe avec un token valide."""
     # Chercher l'utilisateur par email d'abord (sécurité : le token est lié à un email)
-    result = await db.execute(
-        select(User).where(User.email == request.email)
-    )
+    result = await db.execute(select(User).where(User.email == request.email))
     user = result.scalar_one_or_none()
 
     if not user or not user.reset_token_hash:
@@ -365,8 +382,18 @@ async def reset_password(
             detail="Token invalide ou expiré",
         )
 
-    # Vérifier que le token n'est pas expiré
-    if user.reset_token_expires is None or user.reset_token_expires < datetime.now(timezone.utc):
+    # Vérifier que le token n'est pas expiré.
+    # SQLite renvoie des datetimes NAÏfs (offset perdu au round-trip) :
+    # normaliser en UTC avant comparaison, sinon TypeError naive/aware.
+    expires_at = user.reset_token_expires
+    if expires_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token expiré",
+        )
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Token expiré",
@@ -380,10 +407,16 @@ async def reset_password(
 
 
 @router.post("/refresh", response_model=Token)
-async def refresh_token(request: RefreshTokenRequest, db: Annotated[AsyncSession, Depends(get_db)]):
+async def refresh_token(
+    request: RefreshTokenRequest, db: Annotated[AsyncSession, Depends(get_db)]
+):
     """Rafraîchir access token avec refresh token"""
     try:
-        payload = jwt.decode(request.refresh_token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+        payload = jwt.decode(
+            request.refresh_token,
+            settings.JWT_SECRET,
+            algorithms=[settings.JWT_ALGORITHM],
+        )
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Token invalide")
         user_id = payload.get("sub")

@@ -12,7 +12,9 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 
 const resetPasswordSchema = passwordWithConfirmSchema()
 
-type ResetPasswordForm = z.infer<typeof resetPasswordSchema> & { email: string }
+// L'email vient de l'URL (search param), pas du formulaire : il n'est pas
+// dans le schéma zod ni dans le type du form (typage strict resolvers v7).
+type ResetPasswordForm = z.infer<typeof resetPasswordSchema>
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -33,7 +35,7 @@ export function ResetPasswordPage() {
     formState: { errors },
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { new_password: '', confirm_password: '', email },
+    defaultValues: { new_password: '', confirm_password: '' },
     mode: 'onBlur',
   })
 
@@ -41,7 +43,10 @@ export function ResetPasswordPage() {
   const password = watch('new_password')
   const strength = getPasswordStrength(password)
 
-  if (!token) {
+  // Le lien doit porter token ET email (généré par le backend). Les anciens
+  // liens (ou construits à la main depuis les logs) sans email sont refusés
+  // ici avec un message clair, plutôt qu'un 422 cryptique du backend.
+  if (!token || !email) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-12">
         <div className="w-full max-w-md">
@@ -65,10 +70,10 @@ export function ResetPasswordPage() {
               Ce lien de réinitialisation n'est pas valide ou a expiré.
             </p>
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/forgot-password')}
               className="btn-primary w-full py-3 text-lg"
             >
-              Retour à la connexion
+              Faire une nouvelle demande
             </button>
           </div>
         </div>
@@ -85,7 +90,7 @@ export function ResetPasswordPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: token!,
-          email: data.email,
+          email, // récupéré depuis l'URL (search param)
           new_password: data.new_password,
           confirm_password: data.confirm_password,
         }),
