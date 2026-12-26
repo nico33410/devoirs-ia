@@ -2,8 +2,8 @@
 # Devoirs IA - Configuration migrations
 
 import sys
-from pathlib import Path
 from logging.config import fileConfig
+from pathlib import Path
 
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
@@ -16,7 +16,14 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from app.config import settings
 from app.database import Base
-from app.models import user, child, session, interaction, alert, progression  # noqa: F401
+from app.models import (  # noqa: F401
+    alert,
+    child,
+    interaction,
+    progression,
+    session,
+    user,
+)
 
 # this is the Alembic Config object
 config = context.config
@@ -77,6 +84,7 @@ async def run_async_migrations() -> None:
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     import asyncio
+
     asyncio.run(run_async_migrations())
 
 
