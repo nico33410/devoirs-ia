@@ -5,7 +5,7 @@
 # Testing
 pytest==8.2.1
 pytest-asyncio==0.21.1
-pytest-cov==4.1.0
+pytest-cov==7.1.0
 pytest-mock==3.13.0
 # httpx (client de test FastAPI) : fourni par requirements.txt —
 # pas de pin dupliqué ici (conflit ResolutionImpossible si les deux
