@@ -1,0 +1,13 @@
+# Devoirs IA - Backend : configuration des outils
+# ruff et black utilisent leurs défauts (line-length 88), compatibles entre
+# eux et avec le profile "black" d'isort.
+
+[tool.isort]
+profile = "black"
+
+[tool.mypy]
+python_version = "3.12"
+
+[[tool.mypy.overrides]]
+module = ["celery.*"]
+ignore_missing_imports = true
