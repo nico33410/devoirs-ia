@@ -25,8 +25,14 @@ services:
     environment:
       - ENVIRONMENT=development
 
-  # worker-heavy: pas de hot reload nécessaire, utilise l'image production
-  # Pas d'override nécessaire
+  worker-heavy:
+    # Le compose de base force ENVIRONMENT=production pour ce service ; en dev
+    # cela casse son démarrage (le validateur FRONTEND_URL exige HTTPS en prod,
+    # or FRONTEND_URL=http://localhost:3000). On aligne sur api/worker :
+    # ENVIRONMENT=development. L'image reste celle du base (Dockerfile.worker-heavy,
+    # target worker-heavy) — seul le runtime change, pas le build.
+    environment:
+      - ENVIRONMENT=development
 
   frontend:
     build:
