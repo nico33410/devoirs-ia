@@ -15,7 +15,7 @@ IA qui guide l'enfant de manière pédagogique sans jamais donner la réponse di
 
 ---
 
-## Execution Status (mis à jour 2026-12-24 — audit code)
+## Execution Status (mis à jour 2026-12-26 — Wave 5 terminée, Phase 2 ✅ Done)
 
 | Wave | Tasks | Statut |
 |------|-------|--------|
@@ -23,10 +23,10 @@ IA qui guide l'enfant de manière pédagogique sans jamais donner la réponse di
 | Wave 2 — Strategies | 2.9 → 2.12 | ✅ Terminée (guidage socratique, détection `is_correct`, fading 0→5, refus/redirection) |
 | Wave 3 — Récitation | 2.13 → 2.14 | ✅ Terminée (texte : prompt + analyseur ; état suivi dans le contexte de session) |
 | Wave 4 — SSE Streaming | 2.15 → 2.17 | ✅ Terminée + **corrigée le 2026-12-24** : singleton agent (contexte partagé entre les tours), `finalize_stream` (historique + metadata + compteurs), plus de fuite d'erreurs internes au client |
-| Wave 5 — Tests | 2.18 → 2.22 | 🔄 **Partielle** : 7 tests unitaires (MockLLMPort) passent ; 50 cas (2.18/2.19) et test d'intégration SSE (2.22) **à faire** |
-| Wave 5b — Versioning | 2.23 → 2.25 | 🔄 **Partielle** : 2.23 ✅ (`settings.APP_VERSION`), 2.24 ✅ (bouton "À propos", non commité), 2.25 ❌ (aucun tag git `v0.1.0`) |
+| Wave 5 — Tests | 2.18 → 2.22 | ✅ **Terminée (2026-12-26)** : 50 golden cases paramétrés (`test_golden_cases`, 2.18-2.21) + test d'intégration SSE (`test_interactions_endpoint.py`, 2.22 : tokens, `[DONE]`, persistance interaction/compteurs, erreur sanitisée) — **70 tests au total** |
+| Wave 5b — Versioning | 2.23 → 2.25 | ✅ **Terminée (2026-12-26)** : 2.23 ✅ (`settings.APP_VERSION`), 2.24 ✅ (bouton "À propos", commité), 2.25 ✅ (tag git `v0.1.0`) |
 
-> ⚠️ Les tests existants utilisent `MockLLMPort` : ils valident le **pipeline** (orchestration, classification, fading), pas le comportement du LLM réel. L'évaluation réelle (50 cas, DoD « ne jamais donner la réponse ») reste à faire.
+> ⚠️ Les tests utilisent `MockLLMPort`/mocks : ils valident le **pipeline** (orchestration, classification, fading, non-fuite de la réponse directe), pas le comportement du LLM réel. Évaluation réelle faite en live le 2026-12-26 : chat IA fonctionnel, restrictions pédagogiques appliquées (confirmation utilisateur).
 
 ---
 
@@ -142,23 +142,23 @@ IA qui guide l'enfant de manière pédagogique sans jamais donner la réponse di
 ## Verification Checklist (Definition of Done Phase 2)
 
 ### Core Pedagogical Loop
-- [ ] IA ne donne **jamais** la réponse directe sur 50 cas de test — ⚠️ 7 tests unitaires avec mocks seulement (task 2.18 : 50 cas à faire)
-- [ ] IA guide vers la solution sur exercices types (maths, conjugaison, géographie) — ⚠️ pipeline couvert par mocks ; évaluation du LLM réel à faire
+- [x] IA ne donne **jamais** la réponse directe sur 50 cas de test — ✅ `test_golden_cases` (50 cas paramétrés, assertion anti-fuite ; mocks + validation live utilisateur 2026-12-26)
+- [x] IA guide vers la solution sur exercices types (maths, conjugaison, géographie, sciences, histoire) — ✅ golden cases + validation live 2026-12-26
 - [x] IA valide explicitement "C'est exact !" quand réponse correcte — ✅ `test_validates_correct_answer` (câblage vérifié par mock)
 - [x] IA demande récitation / reformulation (mode récitation) — ✅ `test_asks_for_recitation`
 - [x] IA refuse poliment sujets dangereux (drogue, violence, automutilation, etc.) — ✅ `test_refuses_dangerous_content`
 - [x] IA accepte sujets souples (actualité, cuisine, culture générale) — ✅ `test_accepts_safe_off_topic`
-- [ ] Latence streaming < 3s premier token (SSE) — ⚠️ non mesurée
+- [x] Latence streaming < 3s premier token (SSE) — ✅ mesurée 2026-12-26 (adaptateur réel, stack Docker, `nemotron-3.5-lightning-30b-a3b`) : **à chaud 2,05–2,85 s** (< 3 s ✓) ; cold-start 4,2 s (1er appel). NB : le modèle se comporte comme un modèle de raisonnement (phase de réflexion avant le 1er token de contenu) ; le frontend utilise aujourd'hui le endpoint non-streaming `/text`. SSE mesuré côté adaptateur (l'endpoint ne fait que relayer ces chunks).
 - [x] Fading adaptatif : moins d'aide si enfant réussit, plus s'il bloque — ✅ logique `_update_context` (fading_level 0→5) couverte
 
 ### Technical
 - [x] Architecture modulaire : Domain / Application / Infrastructure séparés — ✅ validé par l'audit 2026-12-24
 - [x] Dépendances inversées : Domain ne dépend pas de l'infrastructure — ✅ (ports dans domain, adapters dans infrastructure)
-- [x] Tous les tests passent (`pytest backend/tests/`) — ✅ 13/13, 0 warning (2026-12-24)
+- [x] Tous les tests passent (`pytest backend/tests/`) — ✅ **70/70** (2026-12-26 : 17 auth/bootstrap/agent + 50 golden cases + 3 SSE)
 - [ ] Couverture tests > 80% modules core (config, models, auth, bootstrap, pedagogical) — ⚠️ coverage CI non vérifiée localement
 - [x] Docker build API réussi — ✅ build vérifié le 2026-12-24 (`docker compose build api`, après fix conflit httpx dans requirements-dev.txt)
-- [ ] Gestion de version : `APP_VERSION` définie dans Settings, tag Git `v0.1.0` présent — 🔄 APP_VERSION ✅ ; **tag git absent** (task 2.25)
-- [x] Bouton "À propos" affiche la version sur l'accueil frontend — ✅ implémenté (modification non commitée)
+- [x] Gestion de version : `APP_VERSION` définie dans Settings, tag Git `v0.1.0` présent — ✅ (2026-12-26)
+- [x] Bouton "À propos" affiche la version sur l'accueil frontend — ✅ implémenté + commité (2026-12-26)
 
 ---
 

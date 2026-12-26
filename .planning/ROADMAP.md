@@ -5,7 +5,7 @@
 | Phase | Name | Duration | Status | Dependencies |
 |-------|------|----------|--------|--------------|
 | 1 | Foundation & Infrastructure | 1-2 semaines | ✅ Done | - |
-| 2 | Core Pedagogical AI Loop | 2-3 semaines | 🔄 En cours (Waves 1-4 terminées, Wave 5 partielle — voir STATE.md) | 1 |
+| 2 | Core Pedagogical AI Loop | 2-3 semaines | ✅ Done (2026-12-26 — Wave 5 terminée, tag `v0.1.0`) ; FR-2.7 auto-classification **reportée Phase 6** | 1 |
 | 3 | Multimodal Input Pipeline | 2-3 semaines | ⏳ Pending | 1, 2 |
 | 4 | Safety & Parental Alerts | 1-2 semaines | ⏳ Pending | 1, 2 |
 | 5 | Child Frontend (PWA) | 2-3 semaines | ⏳ Pending | 2, 3 |
@@ -53,16 +53,16 @@
 **Goal**: IA qui guide pédagogiquement sans jamais donner la réponse, valide les bonnes réponses, fait réciter.
 
 ### Tasks
-- [ ] 2.1 Concevoir **System Prompt** pédagogique strict (règles, few-shot, guardrails)
-- [ ] 2.2 Implémenter `PedagogicalAgent` class : gestion conversation, état session
-- [ ] 2.3 Stratégies de guidage : questions socratiques, indices progressifs, reformulation
-- [ ] 2.4 Détection "réponse correcte" → validation explicite + encouragement
-- [ ] 2.5 Mode "Récitation" : demande à l'enfant de reformuler / expliquer à voix haute
-- [ ] 2.6 Gestion "Fading" : réduire guidance si enfant réussit seul (tracking niveau)
-- [ ] 2.7 Classification automatique matière (maths, français, histoire, sciences, etc.)
-- [ ] 2.8 Refus poli hors périmètre (prompt injection, sujets interdits)
-- [ ] 2.9 Endpoint `POST /interactions/text` → streaming réponse (SSE)
-- [ ] 2.10 Tests : scenarios pédagogiques (golden cases), injection prompts, refus
+- [x] 2.1 Concevoir **System Prompt** pédagogique strict (règles, few-shot, guardrails)
+- [x] 2.2 Implémenter `PedagogicalAgent` class : gestion conversation, état session
+- [x] 2.3 Stratégies de guidage : questions socratiques, indices progressifs, reformulation
+- [x] 2.4 Détection "réponse correcte" → validation explicite + encouragement
+- [x] 2.5 Mode "Récitation" : demande à l'enfant de reformuler / expliquer à voix haute
+- [x] 2.6 Gestion "Fading" : réduire guidance si enfant réussit seul (tracking niveau)
+- [ ] 2.7 Classification automatique matière — **reportée Phase 6** (ne sert qu'au suivi de progression par matière, inexistant en Phase 2). À ce jour : l'enfant choisit la matière (étiquette de session, **non injectée dans le prompt**) et l'IA répond déjà quelle que soit la matière → le besoin « maths puis français sans redémarrer » est **déjà satisfait**
+- [x] 2.8 Refus poli hors périmètre (prompt injection, sujets interdits)
+- [x] 2.9 Endpoint `POST /interactions/text` (+ `/text/stream` SSE dédié) → streaming réponse
+- [x] 2.10 Tests : scenarios pédagogiques (50 golden cases), injection prompts, refus + intégration SSE (2026-12-26)
 
 ### Definition of Done
 - IA ne donne **jamais** la réponse directe sur 50 cas de test
@@ -250,6 +250,6 @@
 
 ## Next Steps
 
-1. **Phase 2 (en cours)** : terminer Wave 5 (tests 50 cas + intégration SSE — tasks 2.18 → 2.22), puis `/gsd-verify-work 2`
+1. **Phase 2 ✅ Done (2026-12-26)** : Wave 5 terminée (50 golden cases + test intégration SSE), tag `v0.1.0` — option : `/gsd-verify-work 2`
 2. **Puis** : `/gsd-discuss-phase 3` → Multimodal Input Pipeline (OCR, STT, pipeline unifié)
 3. **Tâche 1.11.7 / spec §12** : mot de passe admin généré + loggé une fois au 1er démarrage — à planifier dans une prochaine phase

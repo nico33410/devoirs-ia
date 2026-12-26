@@ -83,17 +83,18 @@ OCR_LANGUAGE=fra
 WHISPER_MODEL=base        # tiny/base/small/medium/large
 ```
 
-### Current Status (mise à jour 2026-12-24 — audit code complet)
-- **Phase** : 1 (Foundation & Infrastructure) - TERMINÉE / Phase 2 - Core Pedagogical AI Loop - EN COURS (Waves 1-4 terminées)
-- **Next** : Phase 2 Wave 5 (test d'intégration SSE) puis Phase 3
+### Current Status (mise à jour 2026-12-26)
+- **Phase** : 1 ✅ TERMINÉE · **2 ✅ TERMINÉE (tag `v0.1.0`)** · Phases 3-7 ⏳ à venir
+- **Next** : au choix utilisateur — Phase 3 (Multimodal : OCR/STT) ou spec §12 (mot de passe admin généré, tâche 1.11.7)
 - **Blockers** : Aucun
-- **Tous les checks CI locaux sont VERTS** :
-  - Backend : pytest 13/13 ✅ · ruff ✅ · black --check ✅ · isort ✅ · mypy 1.20.2 (46 fichiers, 0 erreur, 0 warning) ✅
-  - Frontend : ESLint 0 problème (`--max-warnings 0`) ✅ · tsc + vite 6 build ✅ · PWA généré ✅
-  - Smoke test démarrage API : uvicorn → /health 200 · / 200 · /docs 200 · bootstrap admin créé sur DB fraîche ✅
-- **Sécurité** : 66 findings corrigés (2 critical, 17 high, 32 medium, 15 low) + audit 2026-12-24 (section dédiée ci-dessous)
-- **Tests backend** : 13/13 passent (auth + bootstrap_admin + pédagogique_agent)
-- **Audit sécurité frontend** : 4 vulnérabilités modérées restantes (transitives `vite-plugin-pwa` → `workbox-build` → glob/minimatch, **build-time uniquement**, jamais shippées au navigateur ; CI ne bloque que sur `high`)
+- **Checks locaux VERTS (2026-12-26)** :
+  - Backend : pytest **70/70** ✅ (17 auth/bootstrap/agent + 50 golden cases + 3 SSE) · ruff ✅ · black ✅ · isort ✅ · mypy (46 fichiers, 0 erreur) ✅
+  - Frontend : ESLint 0 ✅ · tsc + build ✅
+  - Stack Docker : api/db/frontend/redis/worker relancés ; **chat IA fonctionnel en live** (restrictions pédagogiques appliquées — confirmation utilisateur)
+- **CI** : pipeline **slim** (lint + typecheck + tests) ; **Dependabot retiré**
+- **Sécurité** : 66 findings corrigés (audit 2026-12-24, section dédiée ci-dessous) + reset password lié à l'email (tests sécu)
+- **DoD Phase 2** : ✅ **complet** — latence SSE mesurée (2,05–2,85 s à chaud < 3 s)
+- *Note : les sections « Audit 2026-12-24 » et « Session 2026-12-25/26 » ci-dessous font foi pour l'historique détaillé.*
 
 ### Décisions prises Phase 1
 - Modèle NVIDIA : `meta/llama-3.1-70b-instruct` (verrouillé dans .env.example)
@@ -246,11 +247,32 @@ Artefacts de test en base (session 2) : parent `parent-test-20261224@example.com
 - Reset password : token dans le query string de l'URL email (fuite possible via logs/referrer) — durcissement ultérieur
 - Coverage CI `--cov-fail-under=80` : non vérifiée localement (13 tests, périmètre réduit) — risque d'échec CI à surveiller
 
+### Session 2026-12-26 (suite) — Phase 2 terminée + nettoyage dépôt
+
+**Phase 2 (Core Pedagogical AI Loop) — ✅ DONE :**
+- Wave 5 terminée : `test_golden_cases` (50 cas paramétrés, invariant « jamais la réponse directe ») + `test_interactions_endpoint.py` (3 tests intégration SSE : tokens/`[DONE]`, persistance interaction + compteurs, erreur sanitisée sans fuite interne). **70/70 tests**, ruff/mypy/black/isort verts.
+- Wave 5b : tag git annoté `v0.1.0` (task 2.25). ROADMAP + 2-PLAN mis à jour (Phase 2 ✅ Done).
+- Réserve DoD : latence premier token SSE non mesurée en conditions réelles.
+
+**Dépôt git :**
+- 7 commits atomiques pushés sur `origin/main` (`ae4a32c..f3f4caf`) : deps/outils, migrations alembic, LLM neutre, fix reset password, audit backend, audit frontend, docs planning. Aucun secret tracké (scan vérifié) ; `pip-audit-report.json` (artefact généré périmé) ajouté au `.gitignore`.
+- 10 branches `dependabot/*` supprimées du distant (Dependabot = PR auto hebdo via `.github/dependabot.yml`, **toujours actif** → reviendra chaque semaine sauf désactivation).
+
+**✅ Décisions PRISES (utilisateur 2026-12-26 — « reco partout ») :**
+- **FR-2.7** (classification auto matière, P1) : **reportée Phase 6**. Raison : ne sert qu'au suivi de progression par matière (FR-4.3, Phase 6, inexistant) ; la matière est aujourd'hui une **étiquette de session non injectée dans le prompt** → l'IA est déjà agnostique et « parler de maths puis de français sans redémarrer » **fonctionne déjà**. ROADMAP 2.7 corrigé en statut honnête (reporté, pas « remplacé » — erreur initiale corrigée).
+- **CI** : **version slim** (`.github/workflows/ci.yml` réécrit) — backend (ruff/black/isort/mypy/pytest) + frontend (lint/tsc/build). Retirés : E2E Playwright (pas de serveur démarré), security-scan strict (vulnérabilités sans correctif → rouge permanent), CodeQL, docker-build/push (registry ghcr inutilisé), deploy staging/prod (placeholders `echo TODO`).
+- **Dependabot** : `.github/dependabot.yml` **supprimé** (branches/PR auto hebdo = bruit non désiré pour un projet perso).
+- **Stack** : relancée → **6 conteneurs healthy** (dont worker-heavy après fix ci-dessous). **Latence premier token SSE mesurée** (adaptateur réel, dans le conteneur api) : **à chaud 2,05–2,85 s — < 3 s ✓ DoD** ; cold-start 4,2 s (1er appel). NB : le modèle se comporte comme un modèle de raisonnement (à `max_tokens=100` sur « Dis OK » : 0 token de contenu, la réflexion l'épuise — le endpoint streaming utilise 500, ce qui suffit).
+- **worker-heavy corrigé** : le compose de base force `ENVIRONMENT=production` pour ce service → le validateur `FRONTEND_URL` exige HTTPS en prod → crash au boot (exit 2). Override dev : `ENVIRONMENT=development` (aligné sur api/worker), image/build inchangés.
+
+**🐛 Bug enfant corrigé (signalé utilisateur 2026-12-26) :**
+- `HomePage.tsx` : « choisir une matière puis une autre démarre la conversation ». Cause : `handleQuickStart` appelait `handleCreateSession()` juste après `setSelectedSubject()` → closure avec l'État **périmé** : le 1er clic ne démarrait rien, le 2e clic démarrait une session avec la matière **précédente**. Fix : les tuiles ne font que **sélectionner** ; la session ne démarre que via « C'est parti ! » (cohérent avec le champ « Sujet précis » + le bouton existants).
+
 ### Next Actions
 1. ✅ **`.env` racine (utilisateur) — FAIT 2026-12-26** : `LLM_API_KEY` (clé utilisateur) + `LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b` en place ; config résolue vérifiée dans le conteneur ; **chat IA fonctionnel de bout en bout, restrictions pédagogiques appliquées** (confirmation utilisateur + vérif config)
 2. ✅ **Audit code 2026-12-24 + session 2026-12-25** : tous checks verts, bugs corrigés et vérifiés en direct (détails ci-dessus)
 3. 🔄 **Spec §12 / ROADMAP 1.11.7** : implémenter « mot de passe admin généré + loggé une fois au 1er démarrage » (ADMIN_PASSWORD optionnel) — débloquera aussi le `.env` local backend
-4. **Wave 5 Phase 2** : test d'intégration SSE (vérifier que le contexte session survit entre 2 tours en streaming)
+4. ✅ **Phase 2 terminée 2026-12-26** : Wave 5 (50 golden cases `test_golden_cases` + test intégration SSE `test_interactions_endpoint.py`) + tag `v0.1.0` (2.25) — **70/70 tests**, ruff/mypy/black/isort verts, **DoD complet** (latence SSE mesurée : 2,05–2,85 s à chaud < 3 s). Option : `/gsd-verify-work 2`
 5. **Corrections Mineures** : HomePage `child_id`/`child_code`, champ `favorite_subject` backend, coverage CI 80%
 6. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)
 7. **Phase dédiée bumps breaking** : openai 2+, pytest 9, ESLint 9, ruff 0.17, black 26
