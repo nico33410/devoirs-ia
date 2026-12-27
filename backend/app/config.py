@@ -149,7 +149,11 @@ class Settings(BaseSettings):
     # -------------------------------------------
     ADMIN_EMAIL: str = Field(default="", description="Email administrateur principal")
     ADMIN_PASSWORD: str = Field(
-        default="", description="Mot de passe admin (min 16 chars)"
+        default="",
+        description=(
+            "Mot de passe admin (OPTIONNEL — spec §12 : si vide, un mot de passe "
+            "fort est généré et affiché une seule fois dans les logs au 1er démarrage)"
+        ),
     )
     ADMIN_FULL_NAME: str = Field(
         default="Administrateur", description="Nom complet admin"
@@ -167,23 +171,26 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "ADMIN_EMAIL invalide ou manquant (requis si ADMIN_BOOTSTRAP_DISABLED=false)"
                 )
-            if not self.ADMIN_PASSWORD:
-                raise ValueError(
-                    "ADMIN_PASSWORD est requis si ADMIN_BOOTSTRAP_DISABLED=false"
-                )
-            if len(self.ADMIN_PASSWORD) < 16:
-                raise ValueError("ADMIN_PASSWORD doit faire au minimum 16 caractères")
-            # Vérifier qu'on n'utilise pas une valeur par défaut
-            if self.ADMIN_PASSWORD in (
-                "Chang3MeN0w!SecurePassword123",
-                "changeme",
-                "password",
-                "admin123",
-                "admin",
-            ):
-                raise ValueError(
-                    "ADMIN_PASSWORD ne peut pas être une valeur par défaut"
-                )
+            # Spec §12 (FR-15) : ADMIN_PASSWORD est OPTIONNEL — la chaîne vide est
+            # autorisée ; dans ce cas le bootstrap génère un mot de passe fort et
+            # l'affiche une seule fois dans les logs. Les règles de force ne
+            # s'appliquent QUE si une valeur est fournie.
+            if self.ADMIN_PASSWORD:
+                if len(self.ADMIN_PASSWORD) < 16:
+                    raise ValueError(
+                        "ADMIN_PASSWORD doit faire au minimum 16 caractères"
+                    )
+                # Vérifier qu'on n'utilise pas une valeur par défaut
+                if self.ADMIN_PASSWORD in (
+                    "Chang3MeN0w!SecurePassword123",
+                    "changeme",
+                    "password",
+                    "admin123",
+                    "admin",
+                ):
+                    raise ValueError(
+                        "ADMIN_PASSWORD ne peut pas être une valeur par défaut"
+                    )
         return self
 
     # -------------------------------------------

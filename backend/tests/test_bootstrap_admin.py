@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy import select
 
+from app.api.v1.auth import verify_password
 from app.bootstrap import bootstrap_admin
 from app.config import Settings
 from app.models.user import User
@@ -163,3 +164,118 @@ async def test_bootstrap_skipped_missing_env(db_session, monkeypatch):
         await session.close()
     finally:
         app.config.get_settings = original_get_settings
+
+
+# --- Spec §12 (ROADMAP 1.11.7) : mot de passe admin généré ------------------
+
+GENERATED_PASSWORD = "GeneratedPass1234567890"  # 23 caractères — mock déterministe
+
+
+def _settings(**overrides) -> Settings:
+    """Settings de test (structure calquée sur conftest.test_settings)."""
+    defaults = dict(
+        ENVIRONMENT="test",
+        LLM_API_KEY="test-key",
+        JWT_SECRET="test-secret-key-for-testing-only-64-chars-minimum-length-required",
+        ADMIN_EMAIL="test@admin.com",
+        ADMIN_PASSWORD="TestPassword12345678",
+        ADMIN_FULL_NAME="Test Admin",
+        ADMIN_BOOTSTRAP_DISABLED=False,
+        DATABASE_URL="sqlite+aiosqlite:///:memory:",
+        REDIS_URL="redis://localhost:6379/1",
+    )
+    defaults.update(overrides)
+    return Settings(**defaults)
+
+
+@pytest.fixture
+def patch_get_settings(monkeypatch):
+    """Fixe app.config.get_settings pour le test (restauration auto via monkeypatch)."""
+    import app.config
+
+    def _apply(settings: Settings) -> None:
+        monkeypatch.setattr(app.config, "get_settings", lambda: settings)
+
+    return _apply
+
+
+def test_fr15_empty_admin_password_is_valid():
+    """FR-15 : ADMIN_PASSWORD='' est valide même avec le bootstrap activé."""
+    settings = _settings(ADMIN_PASSWORD="")
+    assert settings.ADMIN_PASSWORD == ""
+
+
+def test_fr15_weak_password_still_rejected():
+    """FR-15 : si non vide, la règle « ≥ 16 caractères » s'applique toujours."""
+    with pytest.raises(ValueError):
+        _settings(ADMIN_PASSWORD="Short1Pass")  # 11 caractères
+
+
+def test_fr15_blacklist_still_enforced():
+    """FR-15 : si non vide, la liste noire des valeurs par défaut s'applique."""
+    with pytest.raises(ValueError):
+        _settings(ADMIN_PASSWORD="Chang3MeN0w!SecurePassword123")
+
+
+@pytest.mark.asyncio
+async def test_fr12_fr13_generates_password_and_logs_once(
+    db_session, monkeypatch, capsys, patch_get_settings
+):
+    """FR-12/FR-13 : ADMIN_PASSWORD vide → généré (≥ 20 car.) + loggé UNE seule fois."""
+    monkeypatch.setattr(
+        "app.bootstrap.secrets.token_urlsafe", lambda _n: GENERATED_PASSWORD
+    )
+    patch_get_settings(_settings(ADMIN_EMAIL="gen@admin.com", ADMIN_PASSWORD=""))
+
+    session = db_session()
+    await bootstrap_admin(session)
+
+    # FR-12 : admin créé malgré ADMIN_PASSWORD vide, hash = mot de passe généré
+    session2 = db_session()
+    result = await session2.execute(select(User).where(User.is_admin.is_(True)))
+    admin = result.scalar_one_or_none()
+    assert (
+        admin is not None
+    ), "FR-12 : l'admin devrait être créé alors que ADMIN_PASSWORD est vide"
+    assert admin.must_change_password is True
+    assert verify_password(GENERATED_PASSWORD, admin.password_hash)
+
+    # FR-13 : le log contient le mot de passe généré + l'email + l'avertissement
+    out = capsys.readouterr().out
+    assert GENERATED_PASSWORD in out
+    assert "gen@admin.com" in out
+    assert "UNE SEULE FOIS" in out
+
+    # FR-13 : second appel (admin déjà créé) → pas de re-log du mot de passe
+    await bootstrap_admin(session)
+    out2 = capsys.readouterr().out
+    assert GENERATED_PASSWORD not in out2
+
+    await session.close()
+    await session2.close()
+
+
+@pytest.mark.asyncio
+async def test_fr14_provided_password_never_logged(
+    db_session, capsys, patch_get_settings
+):
+    """FR-14 : mot de passe fourni via env → utilisé tel quel, JAMAIS loggué."""
+    provided = "ProvidedPass12345678"
+    patch_get_settings(_settings(ADMIN_PASSWORD=provided))
+
+    session = db_session()
+    await bootstrap_admin(session)
+
+    session2 = db_session()
+    result = await session2.execute(select(User).where(User.is_admin.is_(True)))
+    admin = result.scalar_one_or_none()
+    assert admin is not None
+    assert verify_password(provided, admin.password_hash)
+
+    out = capsys.readouterr().out
+    assert (
+        provided not in out
+    ), "FR-14 : le mot de passe fourni via env ne doit jamais être loggué"
+
+    await session.close()
+    await session2.close()
