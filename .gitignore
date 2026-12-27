@@ -98,5 +98,9 @@ temp/
 *.tmp
 *.temp
 
+# Artefact shell : fichier littéral nommé comme la variable nulle PowerShell
+# (quirk de redirection cmd/PowerShell) — réapparaît périodiquement, à ignorer
+$null
+
 # Planning artifacts (optional - keep if you want versioned planning)
 # .planning/
