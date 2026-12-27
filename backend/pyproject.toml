@@ -11,3 +11,6 @@ python_version = "3.12"
 [[tool.mypy.overrides]]
 module = ["celery.*"]
 ignore_missing_imports = true
+
+# NB : la config pytest vit dans `pytest.ini` (prioritaire sur pyproject.toml) :
+# asyncio_mode=auto, testpaths=tests, pythonpath=.
