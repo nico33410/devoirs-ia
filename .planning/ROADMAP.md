@@ -38,7 +38,7 @@
     - [ ] 1.11.4 Variables d'env dans `.env.example` (ADMIN_EMAIL, ADMIN_PASSWORD, etc.)
     - [ ] 1.11.5 Tests unitaires bootstrap (création, idempotence, disabled, interactive)
     - [ ] 1.11.6 Frontend : écran rotation mot de passe première connexion
-    - [ ] 1.11.7 **Mot de passe admin généré** : si `ADMIN_PASSWORD` vide/absent → générer un mot de passe fort aléatoire (≥ 20 car.) et l'afficher **une seule fois** dans les logs au premier démarrage (spec §12, FR-12 → FR-16) ; `config.py` : `ADMIN_PASSWORD` devient optionnel
+    - [x] 1.11.7 **Mot de passe admin généré** (✅ 2026-12-27 — implémenté + 5 tests FR-12→FR-15) : si `ADMIN_PASSWORD` vide/absent → générer un mot de passe fort aléatoire (≥ 20 car.) et l'afficher **une seule fois** dans les logs au premier démarrage (spec §12, FR-12 → FR-16) ; `config.py` : `ADMIN_PASSWORD` devient optionnel
 
 ### Definition of Done
 - `docker-compose up -d` → API sur :8000, Frontend sur :3000, DB accessible
@@ -252,4 +252,4 @@
 
 1. **Phase 2 ✅ Done (2026-12-26)** : Wave 5 terminée (50 golden cases + test intégration SSE), tag `v0.1.0` — option : `/gsd-verify-work 2`
 2. **Puis** : `/gsd-discuss-phase 3` → Multimodal Input Pipeline (OCR, STT, pipeline unifié)
-3. **Tâche 1.11.7 / spec §12** : mot de passe admin généré + loggé une fois au 1er démarrage — à planifier dans une prochaine phase
+3. ~~**Tâche 1.11.7 / spec §12**~~ : ✅ **faite 2026-12-27** (ADMIN_PASSWORD optionnel + génération + log unique — 75/75 tests)

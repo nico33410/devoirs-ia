@@ -85,7 +85,7 @@ WHISPER_MODEL=base        # tiny/base/small/medium/large
 
 ### Current Status (mise à jour 2026-12-26)
 - **Phase** : 1 ✅ TERMINÉE · **2 ✅ TERMINÉE (tag `v0.1.0`)** · Phases 3-7 ⏳ à venir
-- **Next** : au choix utilisateur — Phase 3 (Multimodal : OCR/STT) ou spec §12 (mot de passe admin généré, tâche 1.11.7)
+- **Next** : au choix utilisateur — Phase 3 (Multimodal : OCR/STT) ou corrections mineures (spec §12 / tâche 1.11.7 : ✅ faite 2026-12-27)
 - **Blockers** : Aucun
 - **Checks locaux VERTS (2026-12-26)** :
   - Backend : pytest **70/70** ✅ (17 auth/bootstrap/agent + 50 golden cases + 3 SSE) · ruff ✅ · black ✅ · isort ✅ · mypy (46 fichiers, 0 erreur) ✅
@@ -268,10 +268,17 @@ Artefacts de test en base (session 2) : parent `parent-test-20261224@example.com
 **🐛 Bug enfant corrigé (signalé utilisateur 2026-12-26) :**
 - `HomePage.tsx` : « choisir une matière puis une autre démarre la conversation ». Cause : `handleQuickStart` appelait `handleCreateSession()` juste après `setSelectedSubject()` → closure avec l'État **périmé** : le 1er clic ne démarrait rien, le 2e clic démarrait une session avec la matière **précédente**. Fix : les tuiles ne font que **sélectionner** ; la session ne démarre que via « C'est parti ! » (cohérent avec le champ « Sujet précis » + le bouton existants).
 
+### Session 2026-12-27 — Spec §12 implémentée (1.11.7) + ménage dépôt + CI verte
+
+- **Spec §12 / FR-12→FR-15 implémentés** : `ADMIN_PASSWORD` optionnel dans `config.py` (règles de force ≥ 16 car. + liste noire maintenues si non vide) ; `bootstrap.py` génère `secrets.token_urlsafe(16)` (22 car.) si vide et l'affiche **une seule fois** (print + structlog `admin_password_generated` — exception documentée à la règle §6) ; `.env.example` commenté. **5 nouveaux tests** (génération + log unique + non-fuite du mot de passe fourni + validator) → **75/75**, ruff/mypy/black/isort verts. FR-16 couverte par le test « disabled » existant (conservé).
+- **CI GitHub VERTE** : run #39 `success` après le fix `pytest.ini` (`pythonpath = .` — `pytest` nu ne met pas le CWD dans sys.path, masqué en local par `python -m pytest`).
+- **Ménage dépôt** (demandé utilisateur) : supprimés — 9 scripts d'audit one-shot (`check_*.py`, `fix_findings*.py` : orphelins, chemin codé en dur périmé), `security-audit-run/` (sorties de l'audit du 22-23/12 — FINAL-REPORT/findings/packets ; recoverables via l'historique git ; la posture sécurité vit dans `THREAT-MODEL.md` + STATE), `eim_config.toml` (artefact ESP-IDF), `backend/pip-audit-report.json` (périmé), `backend/data/app.db.pre-audit-backup` (backup pré-audit obsolète).
+- **Bug enfant** (signalé 26/12) : corrigé + commité (`1dec8a1`) — tuiles matière = sélection seule.
+
 ### Next Actions
 1. ✅ **`.env` racine (utilisateur) — FAIT 2026-12-26** : `LLM_API_KEY` (clé utilisateur) + `LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b` en place ; config résolue vérifiée dans le conteneur ; **chat IA fonctionnel de bout en bout, restrictions pédagogiques appliquées** (confirmation utilisateur + vérif config)
 2. ✅ **Audit code 2026-12-24 + session 2026-12-25** : tous checks verts, bugs corrigés et vérifiés en direct (détails ci-dessus)
-3. 🔄 **Spec §12 / ROADMAP 1.11.7** : implémenter « mot de passe admin généré + loggé une fois au 1er démarrage » (ADMIN_PASSWORD optionnel) — débloquera aussi le `.env` local backend
+3. ✅ **Spec §12 / ROADMAP 1.11.7 — FAIT 2026-12-27** : `ADMIN_PASSWORD` optionnel (config.py), génération `secrets.token_urlsafe(16)` + log unique print/structlog (bootstrap.py), 5 tests FR-12→FR-15 → **75/75**. `backend/.env` : un `ADMIN_PASSWORD` vide fonctionne maintenant (généré + loggé une fois) ; le `JWT_SECRET` < 64 car. reste à corriger côté utilisateur
 4. ✅ **Phase 2 terminée 2026-12-26** : Wave 5 (50 golden cases `test_golden_cases` + test intégration SSE `test_interactions_endpoint.py`) + tag `v0.1.0` (2.25) — **70/70 tests**, ruff/mypy/black/isort verts, **DoD complet** (latence SSE mesurée : 2,05–2,85 s à chaud < 3 s). Option : `/gsd-verify-work 2`
 5. **Corrections Mineures** : HomePage `child_id`/`child_code`, champ `favorite_subject` backend, coverage CI 80%
 6. **Phase 3** : Multimodal Input Pipeline (OCR, STT, pipeline unifié)
