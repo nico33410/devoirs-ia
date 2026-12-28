@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import get_current_user
 from app.application.pedagogical.process_child_message import EMPTY_RESPONSE_FALLBACK
+from app.config import settings
 from app.database import get_db
 from app.infrastructure.pedagogical import OpenAICompatibleAdapter
 from app.models.child import Child
@@ -223,10 +224,11 @@ async def create_text_interaction_stream(
         try:
             async for chunk in adapter.stream_completion(
                 messages=messages,
-                # 1500 tokens (et non 500) : un modèle de raisonnement épuisait
-                # son budget en réflexion interne → flux vide (bug UAT G-2-2).
-                temperature=0.7,
-                max_tokens=1500,
+                # Budget/température via config (LLM_MAX_TOKENS / LLM_TEMPERATURE) ;
+                # défaut 1500 : le budget 500 épuisait les modèles de raisonnement
+                # en réflexion interne → flux vide (bug UAT G-2-2).
+                temperature=settings.LLM_TEMPERATURE,
+                max_tokens=settings.LLM_MAX_TOKENS,
             ):
                 token = chunk.get("content", "")
                 if token:

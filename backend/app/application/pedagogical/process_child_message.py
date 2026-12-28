@@ -5,6 +5,7 @@ from typing import Optional
 
 import structlog
 
+from app.config import settings
 from app.domain.pedagogical.ports import (
     PedagogicalActionAnalyzerPort,
     PedagogicalLLMPort,
@@ -125,15 +126,14 @@ class ProcessChildMessageUseCase:
         messages, context = self.prepare(request)
 
         # 2. Appeler le LLM
-        # max_tokens 1500 (et non 500) : les modèles de raisonnement consomment
-        # des tokens internes — à 500, un énoncé complexe (problème de maths
-        # long) épuisait le budget en réflexion et `content` arrivait VIDE
-        # (bulle sans message étiquetée « clarification » — bug UAT G-2-2).
-        # 1500 = même budget que la modération, validé sur ce modèle.
+        # Budget et température viennent de la config (LLM_MAX_TOKENS /
+        # LLM_TEMPERATURE dans .env). Défaut 1500 : à 500, les modèles de
+        # raisonnement épuisaient le budget en réflexion interne et `content`
+        # arrivait VIDE (bug UAT G-2-2 — bulle « clarification » vide).
         llm_result = await self._llm.chat_completion(
             messages=messages,
-            temperature=0.7,
-            max_tokens=1500,
+            temperature=settings.LLM_TEMPERATURE,
+            max_tokens=settings.LLM_MAX_TOKENS,
         )
         response_text = (llm_result["content"] or "").strip()
         if not response_text:

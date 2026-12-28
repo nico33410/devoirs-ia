@@ -52,6 +52,24 @@ class Settings(BaseSettings):
         default=60.0, description="Timeout requêtes LLM (secondes)"
     )
     LLM_MAX_RETRIES: int = Field(default=3)
+    LLM_MAX_TOKENS: int = Field(
+        default=1500,
+        ge=256,
+        description=(
+            "Budget de tokens PAR RÉPONSE LLM (la réflexion interne des modèles "
+            "reasoning est incluse). 500 était insuffisant (bug G-2-2 : bulle vide "
+            "étiquetée « clarification ») ; 1500 = budget de la modération, validé "
+            "sur nemotron-3.5-lightning."
+        ),
+    )
+    LLM_TEMPERATURE: float = Field(
+        default=0.7,
+        ge=0.0,
+        le=2.0,
+        description=(
+            "Créativité des réponses pédagogiques (0 = déterministe, 2 = très créatif)"
+        ),
+    )
 
     # --- Hérité (déprécié) : repli si LLM_* non défini ---
     # Conservé pour ne pas casser les .env existants (NVIDIA_API_KEY etc.).
