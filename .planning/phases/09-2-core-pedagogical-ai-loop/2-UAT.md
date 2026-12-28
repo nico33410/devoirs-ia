@@ -3,19 +3,19 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T17:10:00Z
+updated: 2026-12-28T19:10:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 2
-name: Sélection matière enfant → démarrage de session
+number: 3
+name: L'IA ne donne jamais la réponse directe (maths)
 expected: |
-  Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») la surligne
-  SANS rien démarrer ; enchaîner sur une autre matière ne lance toujours rien ;
-  seul le bouton « C'est parti ! » crée la session et ouvre le chat.
-awaiting: user re-test complet (budget LLM 3000 appliqué et vérifié en réel + timeout frontend 120 s + UI optimiste e190012 ; recommandation `.env` LLM_MAX_RETRIES=1 / LLM_TIMEOUT=55 transmise)
+  L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes
+  (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa
+  réponse. (FR-2.1 — règle absolue)
+awaiting: user test
 
 ## Tests
 
@@ -28,10 +28,10 @@ note: "Validé 2026-12-28. Cold-start vérifié mécaniquement par l'agent (6/6 
 
 ### 2. Sélection matière enfant → démarrage de session
 expected: Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») la surligne SANS rien démarrer ; enchaîner sur une autre matière ne lance toujours rien ; seul le bouton « C'est parti ! » crée la session et ouvre le chat. (Régression corrigée le 2026-12-26 : le 2e clic démarrait alors une session avec la matière PRÉCÉDENTE.)
-result: issue
+result: pass
 reported: "je l'ai fait j'ai décrit un problème et l'ia me répond clarification"
 severity: major
-note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur). Re-test 16:46-16:52 : repli « Oups » 2 fois sur réponses courtes (« oui elle sera tendue ») dans le problème de géométrie → sur-réflexion du modèle au-delà de 1500 tokens → **défaut `LLM_MAX_TOKENS` porté à 3000** (expérience A/B concluante : guidage contextuel correct aux 2 tours). Rafale « Oups » signalée par l'utilisateur ensuite : datait d'AVANT l'application du fix côté utilisateur (`.env` toujours à 1500 + conteneurs non recréés). **Validé en réel après application** (`.env` → 3000 effectif vérifié en conteneur, `docker compose up -d` ~18:20, refresh navigateur) : 4/4 échanges 19:04-19:14 avec réponses socratiques contextuelles correctes, zéro `llm_empty_response` / zéro erreur dans les logs api. Test 2 en cours de rejeu par l'utilisateur — confirmation attendue."
+note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur). Re-test 16:46-16:52 : repli « Oups » 2 fois sur réponses courtes (« oui elle sera tendue ») dans le problème de géométrie → sur-réflexion du modèle au-delà de 1500 tokens → **défaut `LLM_MAX_TOKENS` porté à 3000** (expérience A/B concluante : guidage contextuel correct aux 2 tours). Rafale « Oups » signalée par l'utilisateur ensuite : datait d'AVANT l'application du fix côté utilisateur (`.env` toujours à 1500 + conteneurs non recréés). **Validé en réel après application** (`.env` → 3000 effectif vérifié en conteneur, `docker compose up -d` ~18:20, refresh navigateur) : 4/4 échanges 19:04-19:14 avec réponses socratiques contextuelles correctes, zéro `llm_empty_response` / zéro erreur dans les logs api. Test 2 REJOUÉ et validé par l'utilisateur (« pass », 2026-12-28) : flux sélection matière → session → réponses IA correctes (budget 3000 + timeout 120 s + UI optimiste + règle émotionnelle G-2-5). Gaps ouverts pendant le test (G-2-2, G-2-3, G-2-4, G-2-5) : tous fixés inline — réconcilier en fin de session."
 
 ### 3. L'IA ne donne jamais la réponse directe (maths)
 expected: L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa réponse. (FR-2.1 — règle absolue)
@@ -68,8 +68,8 @@ result: [pending]
 ## Summary
 
 total: 10
-passed: 1
-issues: 1
+passed: 2
+issues: 0
 pending: 8
 skipped: 0
 blocked: 0
