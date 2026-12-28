@@ -3,19 +3,19 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T22:45:00Z
+updated: 2026-12-28T23:05:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 9
-name: Reset mot de passe via lien email
+number: 10
+name: Latence de réponse IA
 expected: |
-  « Mot de passe oublié » → lien COMPLET (token + email) visible dans les
-  logs de l'API (mode dev) → ouvrir le lien → saisir un nouveau mot de
-  passe → connexion avec le nouveau mot de passe réussit.
-awaiting: user déclenche le formulaire « Mot de passe oublié » puis prévient (le lien complet sera extrait des logs api — mode dev, pas d'email en dev)
+  L'IA répond à une question simple en un temps raisonnable — réponse
+  complète en dessous d'environ 10 s ; premier token SSE mesuré à
+  2,05–2,85 s (< 3 s, DoD Phase 2).
+awaiting: décision critère (réponse complète < 10 s intenable avec le modèle reasoning actuel : 30-60 s ; premier token < 3 s déjà mesuré et tenu) + mesure
 
 ## Tests
 
@@ -65,7 +65,8 @@ note: "Validé 2026-12-28 (« pass » utilisateur) — preuve DB (23:20) : test�
 
 ### 9. Reset mot de passe via lien email
 expected: « Mot de passe oublié » → lien COMPLET (token + email) visible dans les logs de l'API (mode dev) → ouvrir le lien → saisir un nouveau mot de passe → connexion avec le nouveau mot de passe réussit.
-result: [pending]
+result: pass
+note: "Validé 2026-12-28 (« ça fonctionne avec le nouveau mot de passe » — utilisateur). Sécurité « couple email+token » PROUVÉE à 3 niveaux : (1) design — le token est vérifié CONTRE LE HASH bcrypt stocké sur l'utilisateur cherché PAR EMAIL (auth.py:369-379) → cryptographiquement lié à son email ; token 256 bits (secrets.token_urlsafe), hash seul en base (jamais le clair), expiration 1 h, usage unique (effacé après), réponse générique anti-énumération d'emails ; (2) tests dédiés 3/3 verts : test_reset_token_bound_to_its_email (token d'ALICE refusé sur BOB → 400, mdp de BOB inchangé), test_reset_token_single_use, test_reset_token_expired ; (3) démo live croquée sur la stack réelle (2 comptes temporaires) : token A sur B → 400 « Token invalide ou expiré » + B intact (login 200 avec l'ancien mdp), token A sur A → 204, réutilisation → 400, login nouveau mdp 200 / ancien 401 ; comptes temporaires nettoyés."
 
 ### 10. Latence de réponse IA
 expected: L'IA répond à une question simple en un temps raisonnable — réponse complète en dessous d'environ 10 s ; premier token SSE mesuré à 2,05–2,85 s (< 3 s, DoD Phase 2).
@@ -74,9 +75,9 @@ result: [pending]
 ## Summary
 
 total: 10
-passed: 8
+passed: 9
 issues: 0
-pending: 2
+pending: 1
 skipped: 0
 blocked: 0
 
