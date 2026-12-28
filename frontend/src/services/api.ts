@@ -115,7 +115,23 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Un 401 sur les endpoints d'authentification signifie « identifiants
+    // invalides », PAS « session expirée » : ne pas déclencher refresh+retry.
+    // Sinon, un login échoué rafraîchit silencieusement les tokens stockés —
+    // et l'utilisateur se retrouve « connecté » (session fantôme) au
+    // chargement suivant sans avoir fourni de bon mot de passe.
+    // Bug signalé en UAT Phase 2 (gap G-2-1, 2026-12-28).
+    const requestUrl = originalRequest.url ?? ''
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/refresh')
+
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isAuthEndpoint
+    ) {
       originalRequest._retry = true
 
       try {

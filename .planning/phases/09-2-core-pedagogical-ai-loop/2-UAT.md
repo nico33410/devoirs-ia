@@ -3,25 +3,30 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-27T20:00:11Z
+updated: 2026-12-28T09:30:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
 number: 1
-name: Cold Start Smoke Test
+name: Cold Start Smoke Test (re-test après fix G-2-1)
 expected: |
   Après `docker compose down` puis `up -d` : les 6 conteneurs passent healthy
   (dont worker-heavy), `/health` répond 200, le compte admin existe, et un
   premier message envoyé en mode enfant obtient une réponse de l'IA.
-awaiting: user response
+  + Connexion : mauvais mot de passe → erreur affichée, AUCUNE session fantôme
+  (re-test du bug G-2-1 après fix).
+awaiting: user re-test (fix G-2-1 appliqué, vérification agent en cours)
 
 ## Tests
 
 ### 1. Cold Start Smoke Test
 expected: Après `docker compose down` puis `up -d` : 6 conteneurs healthy (dont worker-heavy), /health répond 200, le compte admin existe, et un premier message enfant obtient une réponse IA.
-result: [pending]
+result: issue
+reported: "J'ai trouvé un bug dans la connexion, j'ai tapé un email et un mauvais mot de passe et en cliquant sur créer un compte ça m'a connecté"
+severity: major
+note: "Bug signalé pendant le test 1 (flux connexion — périmètre Phase 1, découvert en Phase 2 UAT). Le cold-start lui-même est vérifié mécaniquement par l'agent le 2026-12-28 (6/6 conteneurs healthy, /health 200), mais la confirmation utilisateur reste due. Gap G-2-1 diagnostiqué : l'intercepteur 401 rafraîchit silencieusement les tokens sur un ÉCHEC de login → session fantôme au chargement suivant."
 
 ### 2. Sélection matière enfant → démarrage de session
 expected: Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») la surligne SANS rien démarrer ; enchaîner sur une autre matière ne lance toujours rien ; seul le bouton « C'est parti ! » crée la session et ouvre le chat. (Régression corrigée le 2026-12-26 : le 2e clic démarrait alors une session avec la matière PRÉCÉDENTE.)
@@ -63,11 +68,23 @@ result: [pending]
 
 total: 10
 passed: 0
-issues: 0
-pending: 10
+issues: 1
+pending: 9
 skipped: 0
 blocked: 0
 
 ## Gaps
 
-[none yet]
+- gap_id: G-2-1
+  truth: "Un login échoué (mauvais mot de passe) ne doit jamais aboutir à une session authentifiée — ni immédiatement, ni silencieusement au chargement suivant"
+  status: failed
+  reason: "User reported: J'ai trouvé un bug dans la connexion, j'ai tapé un email et un mauvais mot de passe et en cliquant sur créer un compte ça m'a connecté"
+  severity: major
+  test: 1
+  root_cause: "frontend/src/services/api.ts — l'intercepteur de réponse déclenche refresh+retry sur TOUT 401, y compris POST /auth/login : un login au mauvais mot de passe (401) rafraîchit silencieusement le refresh_token d'une session précédente, stocke un NOUVEAU access_token valide, puis re-tente le login (401 à nouveau, erreur affichée). localStorage contient alors des tokens valides → au prochain chargement, checkAuth/me() connecte l'utilisateur (« session fantôme ») sans bon mot de passe. Backend innocent : 401 vérifié en live sur POST /auth/login (mauvais mot de passe)."
+  artifacts:
+    - path: "frontend/src/services/api.ts"
+      issue: "intercepteur response : refresh+retry 401 appliqué aussi aux endpoints /auth/login, /auth/register, /auth/refresh"
+  missing:
+    - "Exclure les endpoints d'authentification du refresh+retry (401 sur /auth/* = identifiants invalides, pas session expirée)"
+  debug_session: "diagnostic inline 2026-12-28 (cause identifiée en lecture de code + sonde live 401 ; pas d'agent de debug — fix trivial)"
