@@ -15,7 +15,7 @@ expected: |
   Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») la surligne
   SANS rien démarrer ; enchaîner sur une autre matière ne lance toujours rien ;
   seul le bouton « C'est parti ! » crée la session et ouvre le chat.
-awaiting: user re-test (fix G-2-2 appliqué — budget LLM 1500 + repli ; vérifié en live avec le message exact)
+awaiting: user re-test complet (budget LLM 3000 appliqué et vérifié en réel + timeout frontend 120 s + UI optimiste e190012 ; recommandation `.env` LLM_MAX_RETRIES=1 / LLM_TIMEOUT=55 transmise)
 
 ## Tests
 
@@ -140,3 +140,21 @@ blocked: 0
     - "Alignement des timeouts : `.env` utilisateur → `LLM_MAX_RETRIES=1` + `LLM_TIMEOUT=55` (pire cas ≈ 112 s < 120 s) — recommandation transmise à l'utilisateur"
     - "UX définitive : streaming SSE → Phase 5 (décision utilisateur 2026-12-28)"
   debug_session: "diagnostic systematique inline 2026-12-28 (preuves code : bloc catch SessionPage + AsyncOpenAI timeout/max_retries ; logs de l'incident indisponibles — conteneurs recréés ~18:20)"
+
+- gap_id: G-2-5
+  truth: "Quand l'enfant exprime qu'il ne va pas (triste, fatigué, découragé), l'IA doit écouter et valider ses émotions, proposer une pause avec une activité ludique et l'encourager à prévenir ses parents — jamais lui proposer de « parler des devoirs »"
+  status: failed
+  reason: "User reported: « L'ia quand l'enfant dit que ça ne va pas propose de parler de ces devoirs ce n'est pas vraiment la meilleure idée elle pourrait lui proposer une autre activité plus ludique comme regarder la télé lire un livre et insister plus sur le fait de prévenir ses parents »"
+  severity: major
+  test: 2
+  root_cause: "Le prompt système (fichier `system_prompt.txt` + défaut embarqué `_default_system_prompt`) ne contenait AUCUNE règle de réponse émotionnelle : sans instruction, le modèle retombe sur son rôle pédagogique et ramène vers les devoirs. Le seul exemple proche (« je me sens nul en maths » → encouragement) traite de la confiance académique, pas du mal-être."
+  artifacts:
+    - path: "backend/app/prompts/system_prompt.txt"
+      issue: "aucune section « enfant qui ne va pas »"
+    - path: "backend/app/infrastructure/pedagogical/prompt_builder.py"
+      issue: "défaut embarqué sans règle émotionnelle (doit rester synchronisé avec le fichier)"
+  missing:
+    - "Section « QUAND L'ENFANT NE VA PAS » (écouter/valider → pause + activité ludique → insister pour prévenir ses parents → porte ouverte → cas grave : adulte de confiance) + exemple few-shot — fix inline appliqué aux 3 sources (txt, yaml, défaut embarqué) + règle « toujours français » (une phrase anglaise s'était glissée dans la réponse testée)"
+    - "⚠️ PedagogicalAgent = singleton (prompt lu au __init__) → redémarrage api/worker requis après modification des fichiers prompt (fait)"
+    - "Badge pédagogique « clarification » affiché sur ce type de réponse (l'analyseur n'a pas de catégorie « réconfort ») — cosmétique, candidat Phase 5 avec le streaming"
+  debug_session: "diagnostic inline 2026-12-28 (lecture prompt + few_shot.yaml + prompt_builder.py ; checks 81/81 verts ; VÉRIFIÉ EN LIVE : empathie + activité ludique + parents + porte ouverte dans la réponse)"

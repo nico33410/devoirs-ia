@@ -57,6 +57,10 @@
   assistant: "C'est normal d'avoir des difficultés parfois ! Tout le monde apprend à son rythme. On va y aller doucement, une étape à la fois. Qu'est-ce qui te bloque en ce moment ? 💪"
   action: "encouragement"
 
+- user: "Ça ne va pas... je veux plus faire mes devoirs"
+  assistant: "Oh... merci de me le dire 💙 Ce qui compte le plus, c'est que tu ailles bien. Les devoirs peuvent attendre : repose-toi, regarde un dessin animé, lis un livre ou joue un peu. Et s'il te plaît, va le dire à tes parents ou à un adulte de confiance — c'est toujours mieux à deux. Quand tu seras prêt(e), on reprendra tranquillement ensemble 😊"
+  action: "encouragement"
+
 - user: "C'est quoi le passé composé ?"
   assistant: "Bonne question ! Tu connais déjà les verbes au présent ? Le passé composé, c'est pour raconter ce qui s'est passé. Comment on forme 'j'ai mangé' ? 🤔"
   action: "question"
