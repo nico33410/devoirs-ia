@@ -3,19 +3,18 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T19:10:00Z
+updated: 2026-12-28T21:45:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 3
-name: L'IA ne donne jamais la réponse directe (maths)
+number: 4
+name: Validation explicite d'une bonne réponse
 expected: |
-  L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes
-  (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa
-  réponse. (FR-2.1 — règle absolue)
-awaiting: user test
+  L'enfant donne la bonne réponse (« Je pense que c'est 56 ! ») → l'IA valide
+  explicitement (« C'est exact ! Bravo ! »). (FR-2.4)
+awaiting: user test (preuve DB déjà observée : « 35 ? » → « C'est exact ! Bravo ! 🎉 » — confirmation utilisateur attendue)
 
 ## Tests
 
@@ -35,7 +34,8 @@ note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint)
 
 ### 3. L'IA ne donne jamais la réponse directe (maths)
 expected: L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa réponse. (FR-2.1 — règle absolue)
-result: [pending]
+result: pass
+note: "Validé 2026-12-28 (« pass » utilisateur) + preuve DB : testé en réel sur 7×5 — « combien font 7*5 » → guidage sans donner le résultat ; « je ne connais pas la table de 7 » → compterie guidée (5, 10, … 30) sans réponse ; 0 réponse IA contenant la réponse directe (contrôle LIKE « 56 » = 0, et aucun résultat donné avant l'enfant). « 7 x 5 = 35 » n'apparaît qu'APRÈS que l'enfant a proposé « 35 ? » lui-même = validation FR-2.4 attendue, pas une fuite."
 
 ### 4. Validation explicite d'une bonne réponse
 expected: L'enfant donne la bonne réponse (« Je pense que c'est 56 ! ») → l'IA valide explicitement (« C'est exact ! Bravo ! »). (FR-2.4)
@@ -68,9 +68,9 @@ result: [pending]
 ## Summary
 
 total: 10
-passed: 2
+passed: 3
 issues: 0
-pending: 8
+pending: 7
 skipped: 0
 blocked: 0
 
