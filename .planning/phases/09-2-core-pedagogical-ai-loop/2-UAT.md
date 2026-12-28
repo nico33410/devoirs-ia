@@ -3,18 +3,18 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T21:45:00Z
+updated: 2026-12-28T22:10:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 4
-name: Validation explicite d'une bonne réponse
+number: 5
+name: Récitation / reformulation
 expected: |
-  L'enfant donne la bonne réponse (« Je pense que c'est 56 ! ») → l'IA valide
-  explicitement (« C'est exact ! Bravo ! »). (FR-2.4)
-awaiting: user test (preuve DB déjà observée : « 35 ? » → « C'est exact ! Bravo ! 🎉 » — confirmation utilisateur attendue)
+  À un moment opportun (après une réussite, ou sur demande), l'IA demande à
+  l'enfant de réciter ou reformuler avec ses propres mots. (FR-2.3)
+awaiting: user test (preuve DB déjà observée : après la réussite validée, l'IA a demandé « Tu veux me l'expliquer à ta façon ? » — confirmation utilisateur attendue)
 
 ## Tests
 
@@ -39,7 +39,8 @@ note: "Validé 2026-12-28 (« pass » utilisateur) + preuve DB : testé en réel
 
 ### 4. Validation explicite d'une bonne réponse
 expected: L'enfant donne la bonne réponse (« Je pense que c'est 56 ! ») → l'IA valide explicitement (« C'est exact ! Bravo ! »). (FR-2.4)
-result: [pending]
+result: pass
+note: "Validé 2026-12-28 (« pass » utilisateur) — preuve DB (22:42) : enfant « 35 ? » → IA « C'est exact ! Bravo ! 🎉 7 x 5 = 35. Tu veux me l'expliquer à ta façon ? » — validation explicite dès que l'enfant a donné la bonne réponse."
 
 ### 5. Récitation / reformulation
 expected: À un moment opportun (après une réussite, ou sur demande), l'IA demande à l'enfant de réciter ou reformuler avec ses propres mots. (FR-2.3)
@@ -68,9 +69,9 @@ result: [pending]
 ## Summary
 
 total: 10
-passed: 3
+passed: 4
 issues: 0
-pending: 7
+pending: 6
 skipped: 0
 blocked: 0
 
