@@ -128,6 +128,8 @@
 
 **Goal**: Interface enfant simple, ludique, accessible sur mobile/tablette.
 
+> 📝 **2026-12-28 (décision utilisateur A+B)** : un **pass responsive desktop** du mode enfant a été fait en avance (colonne élargie `lg:max-w-3xl`, grilles de matières adaptées — voir Decisions Log STATE). L'**UX enfant ludique et accessible complète** (5.3 → 5.11) reste la Phase 5. Note : 5.1/5.2 (React+Vite+Tailwind, PWA) sont déjà couverts par les phases précédentes.
+
 ### Tasks
 - [ ] 5.1 Setup React + Vite + TypeScript + TailwindCSS
 - [ ] 5.2 PWA config : manifest, service worker, offline basics
