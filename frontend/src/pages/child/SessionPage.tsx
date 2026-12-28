@@ -98,6 +98,25 @@ export function ChildSessionPage() {
     setMessage('')
     setSending(true)
 
+    // Afficher le message de l'enfant immédiatement (UI optimiste).
+    // Auparavant il n'était ajouté qu'APRÈS réception de la réponse IA :
+    // en cas d'erreur/timeout le message envoyé « disparaissait » de l'UI
+    // et ne réapparaissait qu'au refresh (désynchro front/back signalée
+    // en UAT : le backend continue et enregistre la réponse réelle même
+    // après l'abandon du frontend).
+    setInteractions((prev) => [...prev, {
+      id: crypto.randomUUID(),
+      session_id: sessionId,
+      type: imageToSend ? 'image' : 'text',
+      source: 'child',
+      input_text: userMessage,
+      input_ref: imageToSend ? previewUrl : null,
+      output_text: null,
+      pedagogical_action: null,
+      is_correct: null,
+      created_at: new Date().toISOString(),
+    } as Interaction])
+
     try {
       let response
       if (imageToSend) {
@@ -112,20 +131,6 @@ export function ChildSessionPage() {
           message: userMessage,
         })
       }
-
-      // Add user message immediately
-      setInteractions((prev) => [...prev, {
-        id: crypto.randomUUID(),
-        session_id: sessionId,
-        type: imageToSend ? 'image' : 'text',
-        source: 'child',
-        input_text: userMessage,
-        input_ref: imageToSend ? previewUrl : null,
-        output_text: null,
-        pedagogical_action: null,
-        is_correct: null,
-        created_at: new Date().toISOString(),
-      } as Interaction])
 
       // Add AI response
       setInteractions((prev) => [...prev, {

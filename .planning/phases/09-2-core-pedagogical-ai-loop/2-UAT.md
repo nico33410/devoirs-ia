@@ -31,7 +31,7 @@ expected: Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») 
 result: issue
 reported: "je l'ai fait j'ai décrit un problème et l'ia me répond clarification"
 severity: major
-note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur). Re-test 16:46-16:52 : repli « Oups » 2 fois sur réponses courtes (« oui elle sera tendue ») dans le problème de géométrie → sur-réflexion du modèle au-delà de 1500 tokens → **défaut `LLM_MAX_TOKENS` porté à 3000** (expérience A/B concluante : guidage contextuel correct aux 2 tours)."
+note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur). Re-test 16:46-16:52 : repli « Oups » 2 fois sur réponses courtes (« oui elle sera tendue ») dans le problème de géométrie → sur-réflexion du modèle au-delà de 1500 tokens → **défaut `LLM_MAX_TOKENS` porté à 3000** (expérience A/B concluante : guidage contextuel correct aux 2 tours). Rafale « Oups » signalée par l'utilisateur ensuite : datait d'AVANT l'application du fix côté utilisateur (`.env` toujours à 1500 + conteneurs non recréés). **Validé en réel après application** (`.env` → 3000 effectif vérifié en conteneur, `docker compose up -d` ~18:20, refresh navigateur) : 4/4 échanges 19:04-19:14 avec réponses socratiques contextuelles correctes, zéro `llm_empty_response` / zéro erreur dans les logs api. Test 2 en cours de rejeu par l'utilisateur — confirmation attendue."
 
 ### 3. L'IA ne donne jamais la réponse directe (maths)
 expected: L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa réponse. (FR-2.1 — règle absolue)
@@ -122,3 +122,21 @@ blocked: 0
     - "Timeout dédié 120 s sur interactionsApi (text/image/audio) — fix inline appliqué"
     - "UX définitive : brancher le streaming SSE côté enfant (premier token ~2-3 s au lieu d'attendre la réponse complète) — proposé, décision utilisateur (maintenant ou Phase 5)"
   debug_session: "diagnostic inline 2026-12-28 (logs api sans erreur + interactions DB prouvant la complétion serveur après l'abandon client à 30 s)"
+
+- gap_id: G-2-4
+  truth: "Le message envoyé par l'enfant doit toujours être visible immédiatement à l'écran, et le frontend ne doit pas abandonner avant la fin du backend (plus de « Oups » fantôme exigeant un refresh pour voir la réponse réelle)"
+  status: failed
+  reason: "User reported: « j'ai du faire un refresh pour voir ce que j'ai envoyé et la réponse différente de oups ? c'est un soucis de synchro front/back ? » — oui : en cas d'erreur/timeout le message envoyé disparaissait de l'UI et la réponse réelle (enregistrée côté serveur) n'apparaissait qu'au refresh"
+  severity: major
+  test: 2
+  root_cause: "Deux causes combinées : (1) `SessionPage.handleSendMessage` n'ajoutait le message de l'enfant à l'UI qu'APRÈS réception de la réponse complète — en cas d'erreur, le catch n'ajoutait que la bulle « Oups, j'ai eu un problème » (non enregistrée en DB) et le message envoyé était perdu de l'UI jusqu'au refresh ; (2) asymétrie de timeouts : frontend 120 s (LLM_REQUEST_TIMEOUT_MS) vs pire cas backend = LLM_TIMEOUT(60) × (1 + LLM_MAX_RETRIES(5)) ≈ 360 s (retries du SDK OpenAI) → le frontend abandonne pendant que le backend continue, termine et enregistre la réponse réelle. Clarification : deux « Oups » distincts — repli backend (en DB, sur-réflexion à 1500 tokens, corrigé par budget 3000) vs bulle d'erreur frontend (non en DB, cette désynchro)."
+  artifacts:
+    - path: "frontend/src/pages/child/SessionPage.tsx"
+      issue: "message enfant ajouté après l'await (invisible en cas d'erreur)"
+    - path: ".env (utilisateur)"
+      issue: "LLM_TIMEOUT=60 × LLM_MAX_RETRIES=5 → pire cas backend ≈ 360 s > timeout frontend 120 s"
+  missing:
+    - "UI optimiste : message enfant affiché avant l'appel — fix inline appliqué"
+    - "Alignement des timeouts : `.env` utilisateur → `LLM_MAX_RETRIES=1` + `LLM_TIMEOUT=55` (pire cas ≈ 112 s < 120 s) — recommandation transmise à l'utilisateur"
+    - "UX définitive : streaming SSE → Phase 5 (décision utilisateur 2026-12-28)"
+  debug_session: "diagnostic systematique inline 2026-12-28 (preuves code : bloc catch SessionPage + AsyncOpenAI timeout/max_retries ; logs de l'incident indisponibles — conteneurs recréés ~18:20)"
