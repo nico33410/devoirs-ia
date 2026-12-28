@@ -3,7 +3,7 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T14:30:00Z
+updated: 2026-12-28T16:10:00Z
 ---
 
 ## Current Test
@@ -31,7 +31,7 @@ expected: Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») 
 result: issue
 reported: "je l'ai fait j'ai décrit un problème et l'ia me répond clarification"
 severity: major
-note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA."
+note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur)."
 
 ### 3. L'IA ne donne jamais la réponse directe (maths)
 expected: L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa réponse. (FR-2.1 — règle absolue)
@@ -107,3 +107,18 @@ blocked: 0
     - "EMPTY_RESPONSE_FALLBACK : message amical si contenu vide (jamais de bulle vide à l'enfant) — fix inline appliqué"
     - "Test EmptyLLMPort → repli — ajouté (76/76 verts)"
   debug_session: "diagnostic inline 2026-12-28 (preuve DB + reproduction live avec le message exact : guidage socratique réel après fix, 408 car., action=question)"
+
+- gap_id: G-2-3
+  truth: "L'attente d'une réponse IA ne doit jamais être coupée côté frontend pendant que le backend continue (plus jamais « timeout of 30000ms exceeded » + bulle « Oups » alors que l'IA a répondu)"
+  status: failed
+  reason: "User reported: j'ai des time out (AxiosError ECONNABORTED « timeout of 30000ms exceeded » sur POST /interactions/text, message « 5m »)"
+  severity: major
+  test: 2
+  root_cause: "Timeout axios global du frontend = 30 s (api.ts) < temps réel des endpoints LLM (modèle de raisonnement : 30-60 s observés ; la réponse était bien enregistrée côté serveur après l'abandon client). Hypothèse utilisateur « 2 clés API même compte (quota partagé) » écartée comme cause principale : zéro 429/erreur dans les logs api (60 min), et 2 épisodes de contenu vide à 1500 tokens (repli G-2-2) — signatures du raisonnement du modèle, pas du quota (un quota ne produit pas de contenu vide)."
+  artifacts:
+    - path: "frontend/src/services/api.ts"
+      issue: "timeout global 30 s appliqué aussi aux endpoints LLM lents (interactionsApi.text/image/audio)"
+  missing:
+    - "Timeout dédié 120 s sur interactionsApi (text/image/audio) — fix inline appliqué"
+    - "UX définitive : brancher le streaming SSE côté enfant (premier token ~2-3 s au lieu d'attendre la réponse complète) — proposé, décision utilisateur (maintenant ou Phase 5)"
+  debug_session: "diagnostic inline 2026-12-28 (logs api sans erreur + interactions DB prouvant la complétion serveur après l'abandon client à 30 s)"

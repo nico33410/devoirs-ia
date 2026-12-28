@@ -240,17 +240,24 @@ export const sessionsApi = {
     api.post(`/sessions/${id}/end`, { generate_summary }),
 }
 
+// Timeout dédié aux endpoints LLM : un modèle de raisonnement peut mettre
+// 30-60 s à répondre — le timeout global de 30 s coupait la requête côté
+// enfant alors que le backend terminait quand même la réponse (bug UAT
+// G-2-3 : ECONNABORTED + bulle « Oups » alors que l'IA avait répondu).
+const LLM_REQUEST_TIMEOUT_MS = 120000
+
 export const interactionsApi = {
   list: (sessionId: string, params?: { limit?: number; offset?: number }) =>
     api.get(`/interactions/session/${sessionId}`, { params }),
   text: (data: { session_id: string; message: string }) =>
-    api.post('/interactions/text', data),
+    api.post('/interactions/text', data, { timeout: LLM_REQUEST_TIMEOUT_MS }),
   image: (sessionId: string, file: File) => {
     const formData = new FormData()
     formData.append('session_id', sessionId)
     formData.append('file', file)
     return api.post('/interactions/image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: LLM_REQUEST_TIMEOUT_MS,
     })
   },
   audio: (sessionId: string, file: File) => {
@@ -259,6 +266,7 @@ export const interactionsApi = {
     formData.append('file', file)
     return api.post('/interactions/audio', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: LLM_REQUEST_TIMEOUT_MS,
     })
   },
 }

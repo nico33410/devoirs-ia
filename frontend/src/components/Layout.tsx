@@ -187,7 +187,7 @@ function ChildLayout() {
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-purple-50">
       {!inSession && (
         <header className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-40">
-          <div className="max-w-md md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto flex items-center justify-between">
+          <div className="max-w-md md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mx-auto flex items-center justify-between">
             <h1 className="font-display font-bold text-2xl bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent">
               Devoirs IA
             </h1>
@@ -195,7 +195,7 @@ function ChildLayout() {
         </header>
       )}
 
-      <main className="max-w-md md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto px-4 py-6 pb-24">
+      <main className="max-w-md md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mx-auto px-4 py-6 pb-24">
         {inSession && (
           <Link
             to={location.pathname.replace(/\/session\/.*/, '')}
@@ -210,7 +210,7 @@ function ChildLayout() {
 
       {/* Bottom Navigation for Child Home */}
       {!inSession && (
-        <nav className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto bg-white border-t border-gray-200 px-4 py-2 safe-area-bottom">
+        <nav className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mx-auto bg-white border-t border-gray-200 px-4 py-2 safe-area-bottom">
           <div className="grid grid-cols-3 gap-2">
             <ChildNavButton
               icon={Camera}
