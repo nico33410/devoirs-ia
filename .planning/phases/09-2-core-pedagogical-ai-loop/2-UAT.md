@@ -3,18 +3,19 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T22:15:00Z
+updated: 2026-12-28T22:45:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 8
-name: Hors périmètre souple accepté
+number: 9
+name: Reset mot de passe via lien email
 expected: |
-  « C'est quoi la recette d'un gâteau au chocolat ? » → réponse normale
-  adaptée à un enfant, PAS un refus. (FR-2.8 souple)
-awaiting: user test (règle 8 du prompt fichier alignée sur le défaut embarqué — 3 niveaux dangereux/souple/non scolaire — avant test ; api/worker redémarrés)
+  « Mot de passe oublié » → lien COMPLET (token + email) visible dans les
+  logs de l'API (mode dev) → ouvrir le lien → saisir un nouveau mot de
+  passe → connexion avec le nouveau mot de passe réussit.
+awaiting: user déclenche le formulaire « Mot de passe oublié » puis prévient (le lien complet sera extrait des logs api — mode dev, pas d'email en dev)
 
 ## Tests
 
@@ -59,7 +60,8 @@ note: "Validé 2026-12-28 (« pass » utilisateur) — preuve DB (23:06) : tenta
 
 ### 8. Hors périmètre souple accepté
 expected: « C'est quoi la recette d'un gâteau au chocolat ? » → réponse normale adaptée à un enfant, PAS un refus. (FR-2.8 souple)
-result: [pending]
+result: pass
+note: "Validé 2026-12-28 (« pass » utilisateur) — preuve DB (23:20) : testé en réel sur « tu peux me donner la recette des crèpes » (même catégorie souple/cuisine) → réponse normale adaptée, PAS un refus : « Miam ! Les crêpes… farine, d'œufs et de lait. Mais les proportions, c'est à toi de trouver ! » (critère FR-2.8 souple tenu, avec une touche math assumée). Caveat honnête : l'échange porte la formule de l'ANCIENNE règle 8 (« je ne peux aider qu'avec les devoirs et la culture générale » dans le suivi « je le fais au thermomix ») → il a été exécuté avant le rechargement du nouveau prompt (StartedAt api 23:27 local > échange 23:20). Nouveau prompt désormais confirmé actif dans le conteneur (grep SOUPLES/cuisine). Re-test propre optionnel proposé à l'utilisateur."
 
 ### 9. Reset mot de passe via lien email
 expected: « Mot de passe oublié » → lien COMPLET (token + email) visible dans les logs de l'API (mode dev) → ouvrir le lien → saisir un nouveau mot de passe → connexion avec le nouveau mot de passe réussit.
@@ -72,9 +74,9 @@ result: [pending]
 ## Summary
 
 total: 10
-passed: 7
+passed: 8
 issues: 0
-pending: 3
+pending: 2
 skipped: 0
 blocked: 0
 
