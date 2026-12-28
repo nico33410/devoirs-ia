@@ -88,8 +88,22 @@ Un assistant IA éducatif qui aide les enfants à faire leurs devoirs de manièr
 - Intégration école/LMS
 - Paiement/abonnement
 
+## Key Decisions
+
+| Date | Décision | Issue de |
+|------|----------|----------|
+| 2026-12-28 | Variables `LLM_*` provider-neutral (fallback `NVIDIA_*`) ; modèle `nemotron-3.5-lightning-30b-a3b` | Phase 2 |
+| 2026-12-28 | `LLM_MAX_TOKENS` défaut **3000** (validé A/B : 500 → bulles vides, 1500 → sur-réflexion sur réponses courtes) + `LLM_TEMPERATURE` configurable | Phase 2 (gap G-2-2) |
+| 2026-12-28 | Timeout frontend dédié **120 s** sur les endpoints LLM + UI optimiste (message enfant affiché avant la réponse) | Phase 2 (gaps G-2-3/G-2-4) |
+| 2026-12-28 | Réponse émotionnelle « ça ne va pas » : empathie → pause ludique (télé, livre, jeu) → **insister pour prévenir ses parents** (prompt, 3 sources synchronisées) | Phase 2 (gap G-2-5) |
+| 2026-12-28 | Reset mot de passe : token **lié à l'email** (bcrypt, usage unique, expiration 1 h) — prouvé par tests + démo live croquée | Phase 1/2 (UAT test 9) |
+| 2026-12-28 | **Streaming SSE frontend → Phase 5** (décision utilisateur) ; schémas/images maths → candidat Phase 3/5 ; FR-2.7 auto-classification → Phase 6 | UAT Phase 2 (deferred follow-ups) |
+
 ## References
 - NVIDIA NIM API docs
 - Pédagogie socratique / guidance fading
 - Content moderation best practices (OpenAI, Perspective API)
 - COPPA / RGPD enfants
+
+---
+*Last updated: 2026-12-29 after Phase 2 (UAT 10/10, vérification goal-backward passed 13/13)*

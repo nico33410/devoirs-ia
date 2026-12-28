@@ -5,7 +5,7 @@
 | Phase | Name | Duration | Status | Dependencies |
 |-------|------|----------|--------|--------------|
 | 1 | Foundation & Infrastructure | 1-2 semaines | ✅ Done | - |
-| 2 | Core Pedagogical AI Loop | 2-3 semaines | ✅ Done (2026-12-26 — Wave 5 terminée, tag `v0.1.0`) ; FR-2.7 auto-classification **reportée Phase 6** | 1 |
+| 2 | Core Pedagogical AI Loop | 2-3 semaines | ✅ Done (2026-12-29 — **UAT 10/10** + vérification goal-backward `passed` 13/13 ; 5 gaps UAT corrigés + réconciliés ; tag `v0.1.0` 2026-12-26) ; FR-2.7 auto-classification **reportée Phase 6** | 1 |
 | 3 | Multimodal Input Pipeline | 2-3 semaines | ⏳ Pending | 1, 2 |
 | 4 | Safety & Parental Alerts | 1-2 semaines | ⏳ Pending | 1, 2 |
 | 5 | Child Frontend (PWA) | 2-3 semaines | ⏳ Pending | 2, 3 |
@@ -21,23 +21,25 @@
 **Goal**: Repo opérationnel, Docker Compose complet, API squelette, Auth parent, Base de données.
 
 ### Tasks
-- [ ] 1.1 Initialiser repo Git + structure dossiers (backend/, frontend/, docker/)
-- [ ] 1.2 Créer `docker-compose.yml` avec services : `api`, `db`, `redis`, `worker`, `frontend`
-- [ ] 1.3 Configurer FastAPI + SQLAlchemy + Alembic (migrations)
-- [ ] 1.4 Modèles DB : User, Child, Session, Interaction, Alert, Progression
-- [ ] 1.5 Auth JWT : register, login, refresh, password reset (email)
-- [ ] 1.6 Configuration centralisée (Pydantic Settings + `.env.example`)
-- [ ] 1.7 Client NVIDIA NIM (OpenAI-compatible) avec retry/timeout
-- [ ] 1.8 Healthchecks + logs structurés (structlog) + correlation ID
-- [ ] 1.9 Tests unitaires config, models, auth
-- [ ] 1.10 CI/CD GitHub Actions : lint, type-check, tests, build images
-- [ ] 1.11 **Admin Bootstrap** : création admin au premier démarrage via variables d'env
-    - [ ] 1.11.1 Champ `must_change_password` sur modèle User + migration
-    - [ ] 1.11.2 Module `backend/app/bootstrap.py` avec logique idempotente
-    - [ ] 1.11.3 Intégration dans `lifespan()` au démarrage API
-    - [ ] 1.11.4 Variables d'env dans `.env.example` (ADMIN_EMAIL, ADMIN_PASSWORD, etc.)
-    - [ ] 1.11.5 Tests unitaires bootstrap (création, idempotence, disabled, interactive)
-    - [ ] 1.11.6 Frontend : écran rotation mot de passe première connexion
+*(cases cochées rétroactivement le 2026-12-29 : phase déjà ✅ Done au tableau — vérifiée contre le code livré et l'UAT Phase 2)*
+
+- [x] 1.1 Initialiser repo Git + structure dossiers (backend/, frontend/, docker/)
+- [x] 1.2 Créer `docker-compose.yml` avec services : `api`, `db`, `redis`, `worker`, `frontend`
+- [x] 1.3 Configurer FastAPI + SQLAlchemy + Alembic (migrations)
+- [x] 1.4 Modèles DB : User, Child, Session, Interaction, Alert, Progression
+- [x] 1.5 Auth JWT : register, login, refresh, password reset (email)
+- [x] 1.6 Configuration centralisée (Pydantic Settings + `.env.example`)
+- [x] 1.7 Client NVIDIA NIM (OpenAI-compatible) avec retry/timeout
+- [x] 1.8 Healthchecks + logs structurés (structlog) + correlation ID
+- [x] 1.9 Tests unitaires config, models, auth
+- [x] 1.10 CI/CD GitHub Actions : lint, type-check, tests, build images
+- [x] 1.11 **Admin Bootstrap** : création admin au premier démarrage via variables d'env
+    - [x] 1.11.1 Champ `must_change_password` sur modèle User + migration
+    - [x] 1.11.2 Module `backend/app/bootstrap.py` avec logique idempotente
+    - [x] 1.11.3 Intégration dans `lifespan()` au démarrage API
+    - [x] 1.11.4 Variables d'env dans `.env.example` (ADMIN_EMAIL, ADMIN_PASSWORD, etc.)
+    - [x] 1.11.5 Tests unitaires bootstrap (création, idempotence, disabled, interactive)
+    - [x] 1.11.6 Frontend : écran rotation mot de passe première connexion
     - [x] 1.11.7 **Mot de passe admin généré** (✅ 2026-12-27 — implémenté + 5 tests FR-12→FR-15) : si `ADMIN_PASSWORD` vide/absent → générer un mot de passe fort aléatoire (≥ 20 car.) et l'afficher **une seule fois** dans les logs au premier démarrage (spec §12, FR-12 → FR-16) ; `config.py` : `ADMIN_PASSWORD` devient optionnel
 
 ### Definition of Done

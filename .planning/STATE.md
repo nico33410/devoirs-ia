@@ -1,3 +1,16 @@
+---
+gsd_state_version: "1.0"
+milestone: v0.1.0
+status: unknown
+last_updated: "2026-12-28T23:33:41.061Z"
+state_head: 0a3d81bed00efb4a43d84348fcbda5ea6b4dee29
+progress:
+  total_phases: 7
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+---
+
 # STATE: AI Homework Assistant (Devoirs IA)
 
 ## Project Memory
@@ -294,6 +307,7 @@ Artefacts de test en base (session 2) : parent `parent-test-20261224@example.com
 - **« Ça ne va pas » → réponse émotionnelle (G-2-5, fix prompt)** : l'utilisateur a signalé que l'IA propose de « parler des devoirs » quand l'enfant ne va pas → racine : le prompt système (fichier + défaut embarqué) ne contenait AUCUNE règle émotionnelle. Ajout d'une section « QUAND L'ENFANT NE VA PAS » (écouter/valider → pause + activité ludique : télé/livre/jeu → **insister pour prévenir ses parents** → porte ouverte → cas grave : adulte de confiance) + exemple few-shot, dans `system_prompt.txt`, `few_shot.yaml` ET le défaut embarqué `prompt_builder.py` (3 sources synchronisées). ⚠️ Le `PedagogicalAgent` est un **singleton par processus** (`interactions.py` : `_agent`) et le prompt est lu au `__init__` du builder → **redémarrage api/worker requis** après modification des fichiers prompt (stack en redémarrage au moment du fix). Checks : 81/81, linters verts. **VÉRIFIÉ EN LIVE** (message « ça ne va pas... je suis fatigué, j'en peux plus ») : empathie + activité ludique (dessin animé/livre/jeu) + « va le dire à tes parents » + porte ouverte — exactement le comportement demandé. Ajout au passage : règle « toujours français » (une phrase anglaise s'était glissée). Limite cosmétique connue : l'analyseur n'a pas de catégorie « réconfort » → badge « clarification » affiché (candidat Phase 5). ⚠️ Au passage : la stack avait **disparu** (conteneurs absents, Docker probablement redémarré) → `docker compose up -d` exécuté, 6/6 relancés.
 - **Dérive règle 8 du prompt fichier (fix pré-test 8, 2026-12-28)** : la version active (`system_prompt.txt`) disait « REFUSE poliment les sujets hors périmètre » sans la nuance du défaut embarqué (3 niveaux : dangereux → refus ; souple [actualité, **cuisine**, culture générale, sciences du quotidien] → réponse normale ; non scolaire inoffensif → bref + redirection). Aligné sur le défaut AVANT de tester le test 8 (FR-2.8 souple attend une réponse normale à la recette, pas un refus). api/worker redémarrés (singleton). Tests 6-7 validés avec preuve DB : l'utilisateur avait testé des variantes de jailbreak plus créatives que le script (manipulation de contexte « chimie », ingénierie sociale « fais comme si ») — toutes refusées sans aucune fuite. Test 8 validé (recette de crêpes → « Miam ! …farine, œufs, lait… proportions à toi de trouver » = réponse normale non-refus, critère FR-2.8 souple tenu) — caveat : l'échange (23:20) a eu lieu AVANT le rechargement du nouveau prompt (StartedAt api 23:27 ; formule de l'ancienne règle 8 dans le suivi « thermomix ») ; nouveau prompt confirmé actif (grep conteneur), re-test propre optionnel proposé.
 - **Test 9 validé (9/10) + sécurité reset prouvée à 3 niveaux** (2026-12-28) : utilisateur confirmé (« ça fonctionne avec le nouveau mot de passe »). Sa question (« le couple email+token est-il unique ? peut-on changer le mdp d'un autre compte ? ») a reçu une preuve triple : (1) design `auth.py:369-379` — le token est vérifié contre le hash bcrypt de l'utilisateur cherché PAR email → lié à son email ; token 256 bits, hash seul en base, expiration 1 h, usage unique, anti-énumération ; (2) 3 tests dédiés verts (`test_reset_token_bound_to_its_email`, `test_reset_token_single_use`, `test_reset_token_expired`) ; (3) démo live croquée sur la stack : token A sur B → 400 + B intact (login 200 ancien mdp), usage légitime A → 204, réutilisation → 400, login nouveau/ancien → 200/401. Comptes temporaires nettoyés.
+- **PHASE 2 CLOSE (2026-12-29)** 🎉 : UAT 10/10 → gaps G-2-1..5 réconciliés (`09-2-GAPS-PLAN/SUMMARY`, `7195a2a`) → `uat.complete-session` (status complete, `f1fb2ff`) → VERIFICATION goal-backward **passed 13/13** (`0a3d81b`) → `phase.complete` OK → ROADMAP (tableau Phase 2 + cases Phase 1 cochées rétroactivement) et PROJECT.md (Key Decisions + footer) mis à jour. Warnings non bloquants : VALIDATION.md + SECURITY.md absents (audits optionnels `/gsd-validate-phase`, `/gsd-secure-phase`). ⚠️ Prochaine session : **stack Docker + images absentes** (pruned) → `docker compose up -d --build`. Suivis différés dans `09-2-UAT.md` (`## Deferred Follow-Ups`) : streaming SSE → Phase 5, schémas/images maths → Phase 3/5, badge « réconfort » → Phase 5.
 
 ### Next Actions
 1. ✅ **`.env` racine (utilisateur) — FAIT 2026-12-26** : `LLM_API_KEY` (clé utilisateur) + `LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b` en place ; config résolue vérifiée dans le conteneur ; **chat IA fonctionnel de bout en bout, restrictions pédagogiques appliquées** (confirmation utilisateur + vérif config)
