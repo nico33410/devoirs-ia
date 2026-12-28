@@ -107,7 +107,7 @@ export function ChildHomePage() {
           <BookOpen className="w-5 h-5 text-primary-600" />
           Choisis une matière
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {SUBJECTS.map((subject) => (
             <button
               key={subject.value}

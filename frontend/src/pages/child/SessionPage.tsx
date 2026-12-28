@@ -252,7 +252,7 @@ export function ChildSessionPage() {
     <div className="flex flex-col h-screen bg-gradient-to-b from-blue-50 to-purple-50">
       {/* Session Header */}
       <header className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-40">
-        <div className="max-w-md mx-auto flex items-center justify-between">
+        <div className="max-w-md lg:max-w-3xl mx-auto flex items-center justify-between">
           <button onClick={() => navigate(`/child/${childCode}`)} className="p-2 text-gray-500 hover:text-gray-700">
             <RotateCcw className="w-5 h-5" />
           </button>
@@ -271,7 +271,7 @@ export function ChildSessionPage() {
       </header>
 
       {/* Messages */}
-      <main className="flex-1 overflow-y-auto p-4 max-w-md mx-auto w-full pb-24" ref={messagesContainerRef}>
+      <main className="flex-1 overflow-y-auto p-4 max-w-md lg:max-w-3xl mx-auto w-full pb-24 lg:pb-28" ref={messagesContainerRef}>
         <div className="space-y-4">
           {interactions.map((interaction) => (
             <MessageBubble key={interaction.id} interaction={interaction} />
@@ -293,7 +293,7 @@ export function ChildSessionPage() {
 
       {/* Input Area */}
       {isSessionActive && (
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto p-4 pb-6 safe-area-bottom bg-gradient-to-t from-blue-50 to-transparent">
+        <div className="fixed bottom-0 left-0 right-0 max-w-md lg:max-w-3xl mx-auto p-4 pb-6 safe-area-bottom bg-gradient-to-t from-blue-50 to-transparent">
           <div className="bg-white rounded-2xl border border-gray-200 p-3 shadow-lg">
             {/* Input tabs */}
             <div className="flex gap-1 mb-3">
