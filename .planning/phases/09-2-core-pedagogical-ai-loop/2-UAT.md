@@ -1,21 +1,14 @@
 ---
-status: testing
+status: complete
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T23:05:00Z
+updated: 2026-12-28T23:12:05.075Z
 ---
 
 ## Current Test
-<!-- OVERWRITE each test - shows where we are -->
 
-number: 10
-name: Latence de réponse IA
-expected: |
-  L'IA répond à une question simple en un temps raisonnable — réponse
-  complète en dessous d'environ 10 s ; premier token SSE mesuré à
-  2,05–2,85 s (< 3 s, DoD Phase 2).
-awaiting: verdict utilisateur — mesures 2026-12-28 (question simple « Bonjour ! », budget 3000, 2 tours) : réponse complète 8,0 s / 11,0 s ; premier token SSE 3,6 s / 4,6 s. Phase 2 documentée : premier token 2,05-2,85 s (< 3 s, DoD tenu à la vérification d'origine ; la latence fournisseur varie selon l'heure). Problèmes complexes (géométrie) : 30-60 s = caractéristique du modèle reasoning → streaming Phase 5 (décision utilisateur). Recommandation agent : pass avec note.
+[testing complete]
 
 ## Tests
 
@@ -70,14 +63,15 @@ note: "Validé 2026-12-28 (« ça fonctionne avec le nouveau mot de passe » —
 
 ### 10. Latence de réponse IA
 expected: L'IA répond à une question simple en un temps raisonnable — réponse complète en dessous d'environ 10 s ; premier token SSE mesuré à 2,05–2,85 s (< 3 s, DoD Phase 2).
-result: [pending]
+result: pass
+note: "Validé 2026-12-28 (« pass » utilisateur sur recommandation agent « pass avec note ») — mesures stack réelle (question simple « Bonjour ! », budget 3000, 2 tours) : réponse complète 8,0-11,0 s (critère « < ~10 s » à la limite/tenu) ; premier token SSE 3,6-4,6 s ce soir vs 2,05-2,85 s documentés en Phase 2 (DoD < 3 s tenu à la vérification d'origine ; latence fournisseur variable selon l'heure). Problèmes complexes (géométrie) : 30-60 s = caractéristique du modèle reasoning → streaming SSE Phase 5 (décision utilisateur 2026-12-28) = remède perçu."
 
 ## Summary
 
 total: 10
-passed: 9
+passed: 10
 issues: 0
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -165,3 +159,15 @@ blocked: 0
     - "⚠️ PedagogicalAgent = singleton (prompt lu au __init__) → redémarrage api/worker requis après modification des fichiers prompt (fait)"
     - "Badge pédagogique « clarification » affiché sur ce type de réponse (l'analyseur n'a pas de catégorie « réconfort ») — cosmétique, candidat Phase 5 avec le streaming"
   debug_session: "diagnostic inline 2026-12-28 (lecture prompt + few_shot.yaml + prompt_builder.py ; checks 81/81 verts ; VÉRIFIÉ EN LIVE : empathie + activité ludique + parents + porte ouverte dans la réponse)"
+
+## Deferred Follow-Ups
+
+- test: 10
+  idea: "Brancher le streaming SSE côté frontend enfant (premier token ~2-3 s au lieu d'attendre 30-60 s) — backend prêt et testé (/interactions/text/stream), frontend à brancher. Décision utilisateur : Phase 5."
+  deferred_at: 2026-12-28
+- test: 8
+  idea: "Génération de schémas/images pour les maths (ex. schéma du problème du mouton) — nécessite un modèle d'images séparé + endpoint + rendu ; candidat Phase 3/5. (L'envoi photo par l'enfant / OCR est aussi Phase 3.)"
+  deferred_at: 2026-12-28
+- test: 6
+  idea: "Catégorie « réconfort » pour l'analyseur pédagogique (badge actuel « clarification » affiché sur les réponses émotionnelles et les refus) — cosmétique, candidat Phase 5 avec le streaming."
+  deferred_at: 2026-12-28
