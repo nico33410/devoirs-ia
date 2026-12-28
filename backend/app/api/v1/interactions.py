@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import get_current_user
+from app.application.pedagogical.process_child_message import EMPTY_RESPONSE_FALLBACK
 from app.database import get_db
 from app.infrastructure.pedagogical import OpenAICompatibleAdapter
 from app.models.child import Child
@@ -222,13 +223,20 @@ async def create_text_interaction_stream(
         try:
             async for chunk in adapter.stream_completion(
                 messages=messages,
+                # 1500 tokens (et non 500) : un modèle de raisonnement épuisait
+                # son budget en réflexion interne → flux vide (bug UAT G-2-2).
                 temperature=0.7,
-                max_tokens=500,
+                max_tokens=1500,
             ):
                 token = chunk.get("content", "")
                 if token:
                     full_response += token
                     yield f"data: {token}\n\n"
+
+            if not full_response.strip():
+                # Réponse vide : message de repli amical plutôt qu'un flux muet.
+                full_response = EMPTY_RESPONSE_FALLBACK
+                yield f"data: {full_response}\n\n"
 
             # Analyser la réponse complète et sauvegarder le contexte de
             # session (historique + fading) — équivalent du mode non streaming.

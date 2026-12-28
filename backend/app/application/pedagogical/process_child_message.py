@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Optional
 
+import structlog
+
 from app.domain.pedagogical.ports import (
     PedagogicalActionAnalyzerPort,
     PedagogicalLLMPort,
@@ -10,6 +12,18 @@ from app.domain.pedagogical.ports import (
     PedagogicalSessionStorePort,
 )
 from app.domain.pedagogical.types import PedagogicalAction, PedagogicalContext
+
+logger = structlog.get_logger()
+
+# Réponse de repli quand le LLM ne produit AUCUN contenu (ex. modèle de
+# raisonnement ayant épuisé son budget de tokens en réflexion interne —
+# bug UAT G-2-2, 2026-12-28). Formulation vérifiée contre les mots-clés de
+# l'analyseur : ni « reformule », ni « essaie », ni « répète »… → classée
+# QUESTION (elle porte « ? »), ce qui est sémantiquement juste.
+EMPTY_RESPONSE_FALLBACK = (
+    "Oups ! Je n'ai pas bien compris ta question. "
+    "Peux-tu la répéter avec d'autres mots ? 😊"
+)
 
 
 @dataclass
@@ -111,12 +125,25 @@ class ProcessChildMessageUseCase:
         messages, context = self.prepare(request)
 
         # 2. Appeler le LLM
+        # max_tokens 1500 (et non 500) : les modèles de raisonnement consomment
+        # des tokens internes — à 500, un énoncé complexe (problème de maths
+        # long) épuisait le budget en réflexion et `content` arrivait VIDE
+        # (bulle sans message étiquetée « clarification » — bug UAT G-2-2).
+        # 1500 = même budget que la modération, validé sur ce modèle.
         llm_result = await self._llm.chat_completion(
             messages=messages,
             temperature=0.7,
-            max_tokens=500,
+            max_tokens=1500,
         )
         response_text = (llm_result["content"] or "").strip()
+        if not response_text:
+            # Filet de sécurité : jamais de bulle vide montrée à l'enfant.
+            logger.warning(
+                "llm_empty_response",
+                session_id=request.session_id,
+                subject=request.subject,
+            )
+            response_text = EMPTY_RESPONSE_FALLBACK
 
         # 3. Analyser l'action pédagogique
         action, is_correct = self._analyzer.analyze(response_text, request.content)

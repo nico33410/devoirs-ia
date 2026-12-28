@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.application.pedagogical.process_child_message import EMPTY_RESPONSE_FALLBACK
 from app.services.pedagogical_agent import PedagogicalAgent
 
 
@@ -300,3 +301,30 @@ async def test_golden_cases(message, subject, expected_action, forbidden):
             f"FUITE de la réponse directe {forbidden!r} pour {message!r} : "
             f"{response_text!r}"
         )
+
+
+class EmptyLLMPort:
+    """LLM mocké qui ne produit AUCUN contenu (raisonnement épuisé)."""
+
+    async def chat_completion(
+        self, messages, temperature: float = 0.7, max_tokens: int = 500
+    ):
+        return {"content": "", "usage": None, "model": "mock"}
+
+
+@pytest.mark.asyncio
+async def test_empty_llm_response_falls_back_to_friendly_message():
+    """G-2-2 : contenu LLM vide → message de repli amical, jamais de bulle vide."""
+    agent = PedagogicalAgent(llm_port=EmptyLLMPort())
+    response_text, action, _is_correct = await agent.process_message(
+        message=(
+            "J'ai un champ carré avec un mouton attaché à un piquet, "
+            "comment dessiner la surface mangée ?"
+        ),
+        session_id="s-empty",
+        child_id="c-empty",
+        subject="mathematiques",
+    )
+    assert response_text == EMPTY_RESPONSE_FALLBACK
+    assert response_text.strip(), "la réponse ne doit jamais être vide"
+    assert action == "question"

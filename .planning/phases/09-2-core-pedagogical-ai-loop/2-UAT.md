@@ -3,34 +3,35 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T09:30:00Z
+updated: 2026-12-28T14:30:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 1
-name: Cold Start Smoke Test (re-test après fix G-2-1)
+number: 2
+name: Sélection matière enfant → démarrage de session
 expected: |
-  Après `docker compose down` puis `up -d` : les 6 conteneurs passent healthy
-  (dont worker-heavy), `/health` répond 200, le compte admin existe, et un
-  premier message envoyé en mode enfant obtient une réponse de l'IA.
-  + Connexion : mauvais mot de passe → erreur affichée, AUCUNE session fantôme
-  (re-test du bug G-2-1 après fix).
-awaiting: user re-test (fix G-2-1 appliqué, vérification agent en cours)
+  Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») la surligne
+  SANS rien démarrer ; enchaîner sur une autre matière ne lance toujours rien ;
+  seul le bouton « C'est parti ! » crée la session et ouvre le chat.
+awaiting: user re-test (fix G-2-2 appliqué — budget LLM 1500 + repli ; vérifié en live avec le message exact)
 
 ## Tests
 
 ### 1. Cold Start Smoke Test
 expected: Après `docker compose down` puis `up -d` : 6 conteneurs healthy (dont worker-heavy), /health répond 200, le compte admin existe, et un premier message enfant obtient une réponse IA.
-result: issue
+result: pass
 reported: "J'ai trouvé un bug dans la connexion, j'ai tapé un email et un mauvais mot de passe et en cliquant sur créer un compte ça m'a connecté"
 severity: major
-note: "Bug signalé pendant le test 1 (flux connexion — périmètre Phase 1, découvert en Phase 2 UAT). Le cold-start lui-même est vérifié mécaniquement par l'agent le 2026-12-28 (6/6 conteneurs healthy, /health 200), mais la confirmation utilisateur reste due. Gap G-2-1 diagnostiqué : l'intercepteur 401 rafraîchit silencieusement les tokens sur un ÉCHEC de login → session fantôme au chargement suivant."
+note: "Validé 2026-12-28. Cold-start vérifié mécaniquement par l'agent (6/6 conteneurs healthy dont worker-heavy, /health 200) ; admin existant ; réponse IA en mode enfant confirmée (chat en cours côté utilisateur). Issue initiale pendant ce test : G-2-1 session fantôme au login → diagnostiquée, fix inline commit 24a11b8, re-test utilisateur : « le login fantome est corrigé ». Gap G-2-1 : fix exécuté inline (pas de plan gap-closure formel) — réconcilier en fin de session."
 
 ### 2. Sélection matière enfant → démarrage de session
 expected: Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») la surligne SANS rien démarrer ; enchaîner sur une autre matière ne lance toujours rien ; seul le bouton « C'est parti ! » crée la session et ouvre le chat. (Régression corrigée le 2026-12-26 : le 2e clic démarrait alors une session avec la matière PRÉCÉDENTE.)
-result: [pending]
+result: issue
+reported: "je l'ai fait j'ai décrit un problème et l'ia me répond clarification"
+severity: major
+note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA."
 
 ### 3. L'IA ne donne jamais la réponse directe (maths)
 expected: L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa réponse. (FR-2.1 — règle absolue)
@@ -67,9 +68,9 @@ result: [pending]
 ## Summary
 
 total: 10
-passed: 0
+passed: 1
 issues: 1
-pending: 9
+pending: 8
 skipped: 0
 blocked: 0
 
@@ -88,3 +89,21 @@ blocked: 0
   missing:
     - "Exclure les endpoints d'authentification du refresh+retry (401 sur /auth/* = identifiants invalides, pas session expirée)"
   debug_session: "diagnostic inline 2026-12-28 (cause identifiée en lecture de code + sonde live 401 ; pas d'agent de debug — fix trivial)"
+
+- gap_id: G-2-2
+  truth: "L'IA répond toujours par un message utile (guidage pédagogique) — jamais une bulle vide étiquetée « clarification »"
+  status: failed
+  reason: "User reported: je l'ai fait j'ai décrit un problème et l'ia me répond clarification"
+  severity: major
+  test: 2
+  root_cause: "Le use case demandait max_tokens=500 : le modèle de raisonnement (nemotron-3.5-lightning-30b-a3b) épuisait ce budget en réflexion interne sur un énoncé complexe (problème de géométrie) → content VIDE → l'analyseur retombait sur CLARIFICATION par défaut → bulle vide + badge « clarification » (preuve DB : interaction AI output_text='' action=clarification, 2026-12-28 13:45). Le frontend ne rend rien quand output_text est vide — seul le badge s'affichait."
+  artifacts:
+    - path: "backend/app/application/pedagogical/process_child_message.py"
+      issue: "max_tokens=500 insuffisant + aucun repli sur contenu vide"
+    - path: "backend/app/api/v1/interactions.py"
+      issue: "même max_tokens=500 sur le flux SSE + aucun repli"
+  missing:
+    - "Budget porté à 1500 (même que la modération, validé sur ce modèle) — fix inline appliqué (use case + SSE)"
+    - "EMPTY_RESPONSE_FALLBACK : message amical si contenu vide (jamais de bulle vide à l'enfant) — fix inline appliqué"
+    - "Test EmptyLLMPort → repli — ajouté (76/76 verts)"
+  debug_session: "diagnostic inline 2026-12-28 (preuve DB + reproduction live avec le message exact : guidage socratique réel après fix, 408 car., action=question)"
