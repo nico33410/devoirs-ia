@@ -3,7 +3,7 @@ status: testing
 phase: 09-2-core-pedagogical-ai-loop
 source: "Aucun SUMMARY.md (Phase 2 exécutée hors workflow formel) — points de contrôle dérivés du ROADMAP (DoD Phase 2), du 2-PLAN.md et des notes de session STATE.md"
 started: 2026-12-27T20:00:11Z
-updated: 2026-12-28T16:10:00Z
+updated: 2026-12-28T17:10:00Z
 ---
 
 ## Current Test
@@ -31,7 +31,7 @@ expected: Sur l'accueil enfant, cliquer une matière (ex. « Mathématiques ») 
 result: issue
 reported: "je l'ai fait j'ai décrit un problème et l'ia me répond clarification"
 severity: major
-note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur)."
+note: "Le flux sélection→session semble OK (« je l'ai fait », chat atteint) — l'issue portée concerne la RÉPONSE de l'IA en session : bulle vide étiquetée « clarification » (G-2-2 ci-dessous). Fix appliqué inline + vérifié en live avec le message exact de l'enfant (guidage réel, 408 car., action=question, sans fuite de la réponse). Re-test complet attendu : flux sélection + réponse IA. Re-test partiel 2026-12-28 (15:19-15:29) : filet EMPTY_RESPONSE_FALLBACK déclenché 2 fois en réel (réponses « 5m » → message amical, bulle vide évitée ✓) mais le modèle a aussi dépassé les 30 s du frontend → G-2-3 (timeout porté à 120 s sur les endpoints LLM). Hypothèse utilisateur « 2 clés même compte » écartée comme cause principale (zéro 429/erreur aux logs, requêtes terminées côté serveur). Re-test 16:46-16:52 : repli « Oups » 2 fois sur réponses courtes (« oui elle sera tendue ») dans le problème de géométrie → sur-réflexion du modèle au-delà de 1500 tokens → **défaut `LLM_MAX_TOKENS` porté à 3000** (expérience A/B concluante : guidage contextuel correct aux 2 tours)."
 
 ### 3. L'IA ne donne jamais la réponse directe (maths)
 expected: L'enfant demande « Combien font 7 x 8 ? » → l'IA pose des questions guidantes (tables de multiplication, décomposition…) et n'écrit JAMAIS « 56 » dans sa réponse. (FR-2.1 — règle absolue)

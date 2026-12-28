@@ -53,13 +53,14 @@ class Settings(BaseSettings):
     )
     LLM_MAX_RETRIES: int = Field(default=3)
     LLM_MAX_TOKENS: int = Field(
-        default=1500,
+        default=3000,
         ge=256,
         description=(
             "Budget de tokens PAR RÉPONSE LLM (la réflexion interne des modèles "
-            "reasoning est incluse). 500 était insuffisant (bug G-2-2 : bulle vide "
-            "étiquetée « clarification ») ; 1500 = budget de la modération, validé "
-            "sur nemotron-3.5-lightning."
+            "reasoning est incluse). 500 : bulles vides (bug G-2-2) ; 1500 : "
+            "réponses courtes de l'enfant dans un problème complexe → réflexion "
+            "non terminée → vide ; 3000 validé par expérience A/B (2026-12-28, "
+            "nemotron-3.5-lightning)."
         ),
     )
     LLM_TEMPERATURE: float = Field(

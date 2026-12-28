@@ -22,8 +22,8 @@ def _settings(**overrides) -> Settings:
 
 
 def test_llm_max_tokens_default():
-    """LLM_MAX_TOKENS vaut 1500 par défaut (budget validé après bug G-2-2)."""
-    assert _settings().LLM_MAX_TOKENS == 1500
+    """LLM_MAX_TOKENS vaut 3000 par défaut (validé par expérience A/B, G-2-2)."""
+    assert _settings().LLM_MAX_TOKENS == 3000
 
 
 def test_llm_max_tokens_override():

@@ -225,8 +225,8 @@ async def create_text_interaction_stream(
             async for chunk in adapter.stream_completion(
                 messages=messages,
                 # Budget/température via config (LLM_MAX_TOKENS / LLM_TEMPERATURE) ;
-                # défaut 1500 : le budget 500 épuisait les modèles de raisonnement
-                # en réflexion interne → flux vide (bug UAT G-2-2).
+                # défaut 3000 (validé 2026-12-28) : 500 puis 1500 épuisaient les
+                # modèles de raisonnement en réflexion interne → flux vide (G-2-2).
                 temperature=settings.LLM_TEMPERATURE,
                 max_tokens=settings.LLM_MAX_TOKENS,
             ):

@@ -127,9 +127,10 @@ class ProcessChildMessageUseCase:
 
         # 2. Appeler le LLM
         # Budget et température viennent de la config (LLM_MAX_TOKENS /
-        # LLM_TEMPERATURE dans .env). Défaut 1500 : à 500, les modèles de
-        # raisonnement épuisaient le budget en réflexion interne et `content`
-        # arrivait VIDE (bug UAT G-2-2 — bulle « clarification » vide).
+        # LLM_TEMPERATURE dans .env). Défaut 3000 (validé par expérience A/B,
+        # 2026-12-28) : à 500 puis 1500, les modèles de raisonnement épuisaient
+        # le budget en réflexion interne et `content` arrivait VIDE
+        # (bug UAT G-2-2 — bulle « clarification » vide / « Oups » à tort).
         llm_result = await self._llm.chat_completion(
             messages=messages,
             temperature=settings.LLM_TEMPERATURE,
