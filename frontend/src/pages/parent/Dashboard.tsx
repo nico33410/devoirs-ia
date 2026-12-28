@@ -56,9 +56,13 @@ export function ParentDashboard() {
 
   const handleCreateChild = async (data: { first_name: string; age: number | undefined }) => {
     setCreating(true)
+    setError(null)
     try {
       const newChild = await createChild(data)
       setCreating(false)
+      // Fermer le formulaire après création réussie (la page Enfants et la
+      // branche Édition le faisaient déjà — le dashboard oubliait ce close).
+      setShowAddChild(false)
       // Sélectionner le nouvel enfant créé
       selectChild(newChild)
     } catch (err: unknown) {
