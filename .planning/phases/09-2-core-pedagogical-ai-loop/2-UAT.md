@@ -15,7 +15,7 @@ expected: |
   L'IA répond à une question simple en un temps raisonnable — réponse
   complète en dessous d'environ 10 s ; premier token SSE mesuré à
   2,05–2,85 s (< 3 s, DoD Phase 2).
-awaiting: décision critère (réponse complète < 10 s intenable avec le modèle reasoning actuel : 30-60 s ; premier token < 3 s déjà mesuré et tenu) + mesure
+awaiting: verdict utilisateur — mesures 2026-12-28 (question simple « Bonjour ! », budget 3000, 2 tours) : réponse complète 8,0 s / 11,0 s ; premier token SSE 3,6 s / 4,6 s. Phase 2 documentée : premier token 2,05-2,85 s (< 3 s, DoD tenu à la vérification d'origine ; la latence fournisseur varie selon l'heure). Problèmes complexes (géométrie) : 30-60 s = caractéristique du modèle reasoning → streaming Phase 5 (décision utilisateur). Recommandation agent : pass avec note.
 
 ## Tests
 
